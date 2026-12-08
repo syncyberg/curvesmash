@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "reviewed__peel_fixed_point_0c3d441f28a8",
+      "file": "model_bn254_v6.py",
+      "function": "_peel_fixed_point",
+      "ast_sha256": "0c3d441f28a81be5d59f72a16937f510f8defb21759f9c25901ab974ea0640c3",
+      "guard_expr": "lam < 100.0",
+      "suggested_guard": "lam * omh < 100.0",
+      "gate_scope": "Legacy h > 0.75 stall rule; the submitted critical-excess gate can use 0.75 rather than actual excess.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/b36a777a19db459989177ba1cb68163ace7b7c7a/submissions/bn254-gt-dlp/bn254-c6-v6z-w2-band0/model_bn254_v6.py#L846",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_dc943bbbadac",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "dc943bbbadacfb4dd0f0224f5f9d0ab551c9eaff19352eb1fec52585bbb86dbd",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * E < 100.0",
+      "gate_scope": "Legacy h > 0.75 stall rule; the submitted critical-excess gate can use 0.75 rather than actual excess.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/e4ab5cad4366edfbe564a7b710e6fb335780c3d5/submissions/bn254-gt-dlp/bn254-c6-v44e-gtdlp/model_bn254_v6.py#L882",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_1a35adaba63b",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "1a35adaba63b7d2bfc1bb6e224a88fc01cedf1c156c14e13c9ef4770c368918b",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * E < 100.0",
+      "gate_scope": "Surplus <= 10*TEXC_REL stall rule; the submitted peel_ok expression determines the critical-excess gate.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/c68d4fd5a45660766dd26ea8884243f55dcc51fc/submissions/bn254-gt-dlp/bn254-gt-v56c-e54/model_bn254_v6.py#L905",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_a791909ef97e",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "a791909ef97eead06beb81189b390822470f09f5983c8a1c997f3064b9493a3f",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * E < 100.0",
+      "gate_scope": "Surplus <= 10*TEXC_REL stall rule; the submitted peel_ok expression determines the critical-excess gate.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/0e732dd0560b7313f1a872a135d32d42d890e394/submissions/bn254-gt-dlp/bn254-c6-v56-gt/model_bn254_v6.py#L911",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_1bbea37c2b07",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "1bbea37c2b079a391e5f5987d25c39f3feb1ff5ecfeabbcac7405bc114071a8c",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * E < 100.0",
+      "gate_scope": "Surplus <= 10*TEXC_REL stall rule; the submitted peel_ok expression determines the critical-excess gate.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/bc6493238d169e52ee8ee19ea4c1466aac63a02b/submissions/bn254-gt-dlp/bn254-c6-v60-gt/model_bn254_v6.py#L916",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_dcb13e9b43b6",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "dcb13e9b43b64dd474a4d0b99a961ec8f79226d923ee5519e70b73294a727326",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * E < 100.0",
+      "gate_scope": "Surplus <= 10*TEXC_REL stall rule; the submitted peel_ok expression determines the critical-excess gate.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/06047f5b51dfd1c6dec43bb2ebea4475782ee720/submissions/bn254-gt-dlp/bn254-c6-v57-gt/model_bn254_v6.py#L911",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_23c08fe5d44c",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "23c08fe5d44c08981adb1e95eddd698784f00bdd3b69e30b880efc858f550908",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * E < 100.0",
+      "gate_scope": "Surplus <= 10*TEXC_REL stall rule; the submitted peel_ok expression determines the critical-excess gate.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/b9bcadf3053bd71f1d25ebf4bb45dfd7de5a2180/submissions/bn254-gt-dlp/bn254-c6-v58-gt/model_bn254_v6.py#L911",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_6c0cbb3bf587",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "6c0cbb3bf58712105ea8a7c7b7e8f64180b53224bbe17387340293d82296dced",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * E < 100.0",
+      "gate_scope": "Surplus <= 10*TEXC_REL stall rule; the submitted peel_ok expression determines the critical-excess gate.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/04fe7d21d0b76375ad1021fe9ca3be01c5bf87aa/submissions/bn254-gt-dlp/bn254-c6-v67-nohtrim4-gt/model_bn254_v6.py#L1080",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    },
+    {
+      "id": "reviewed_DZ_6e19afd2665e",
+      "file": "model_bn254_v6.py",
+      "function": "DZ",
+      "ast_sha256": "6e19afd2665e2ccbd482fa39ccd2ab4bae4e290d0a820d15287c0015da34893a",
+      "guard_expr": "C < 100.0",
+      "suggested_guard": "C * F < 100.0",
+      "gate_scope": "Surplus <= 10*TEXC_REL stall rule; the submitted peel_ok expression determines the critical-excess gate.",
+      "reviewed_on": "2026-12-08",
+      "source": "https://github.com/Layr-Labs/curvesma.sh/blob/fb89d6806718f2cb16d3b1495e994c8c8f9ec1f3/submissions/bn254-gt-dlp/bn254-c6-v76d-gt/model_bn254_v6.py#L930",
+      "review_basis": "The complete function body was inspected: the guarded exponential uses degree times the survival factor, while the guard uses degree alone. The replacement changes only that guard; this adapter requires exact AST equality and live paired traces. No equivalence of the full attack is inferred."
+    }
+  ]
+}

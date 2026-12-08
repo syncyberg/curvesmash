@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "submission_id": "2ece9f04-8559-42ee-9f25-06bc993f1d89",
+      "commit": "6791c3be391e8826d46059b8a5cdfd77241444a5",
+      "path": "submissions/bn254-gt-dlp/frobenius-rho-bn254-v1",
+      "reviewed_on": "2026-12-08",
+      "scope": "The initial-degree EI cutoff defect only; no overall correctness verdict.",
+      "basis": "The declared algorithm is a distinguished-point Pollard rho walk on Frobenius classes. Its ledger prices field-operation kernels, collision work and detection delay; it has no relation filtering, EI fixed point, peeling surplus or dependency on their output. The sole experiment imports only standard-library modules, reads the group profile and dispatches kernel, identity, rho-walk and collision-ledger checks. Absence of a scan hit alone is not the basis for this review.",
+      "reviewer": "Manual source inspection",
+      "sources": [
+        "https://github.com/Layr-Labs/curvesma.sh/blob/6791c3be391e8826d46059b8a5cdfd77241444a5/submissions/bn254-gt-dlp/frobenius-rho-bn254-v1/submission.json#L6",
+        "https://github.com/Layr-Labs/curvesma.sh/blob/6791c3be391e8826d46059b8a5cdfd77241444a5/submissions/bn254-gt-dlp/frobenius-rho-bn254-v1/proof.md#L82",
+        "https://github.com/Layr-Labs/curvesma.sh/blob/6791c3be391e8826d46059b8a5cdfd77241444a5/submissions/bn254-gt-dlp/frobenius-rho-bn254-v1/proof.md#L197",
+        "https://github.com/Layr-Labs/curvesma.sh/blob/6791c3be391e8826d46059b8a5cdfd77241444a5/submissions/bn254-gt-dlp/frobenius-rho-bn254-v1/experiment.py#L832",
+        "https://github.com/Layr-Labs/curvesma.sh/blob/6791c3be391e8826d46059b8a5cdfd77241444a5/submissions/bn254-gt-dlp/frobenius-rho-bn254-v1/experiment.py#L889"
+      ],
+      "files_sha256": {
+        "README.md": "1e8eee41a9b5fd6366088976c136b35c84784ba54c687a65b44b6a71fd8dc088",
+        "development-evidence.json": "333bbade4450458b374bc142c7f7406d2f7ab173ced7b9d26b63a6634a3793c7",
+        "experiment.py": "e1d3d8614d3c2e5ac58516d97f8e1ea90fa7cdd2da4f355ae28f861a10351733",
+        "machine.md": "f34856d57ded6d7b8d73137134c7b0dcdc5cb98a98ba0baa92172e5ccb5291ce",
+        "proof.md": "dc21d903857d8b1aaef29b54bb80d1f0dd990663340faf4292e1d3df27c1fbe7",
+        "submission.json": "d772018b4833f10bf97db28f23509b0d468b8e939c81b59870153f05551828b3",
+        "target-profile.json": "b9c9b8f4a214f4c3327f27913caa78efa7bf260e7244e7dc6ba165e2172ce708"
+      }
+    }
+  ]
+}

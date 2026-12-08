@@ -1,0 +1,157 @@
+{
+  "repo": "Layr-Labs/curvesma.sh",
+  "commit": "d5bbe7407bd5d6c971e41e6c8e230fb1af3224f4",
+  "path": "submissions/bn254-gt-dlp/bn254-c6-v112-gt",
+  "files": {
+    "ADAPTIVE.md": {
+      "size": 11617,
+      "sha256": "418c83ea8f9d560e646ace184e81bd79143ba98f140db8a1ea3a7e8f1bb180d5",
+      "git_sha": "50e9ec23e1201fb09b413ecce2c09471375e8a7d"
+    },
+    "KERNELS.md": {
+      "size": 6222,
+      "sha256": "c3f5ad21d8cc1044a0e703fe9a1d88510a07ef5323a2ca2c6392af420663349d",
+      "git_sha": "b6bc626189bfb11b3c9d6a1788fe200a6c6a1891"
+    },
+    "RANK-BRIDGE.md": {
+      "size": 7978,
+      "sha256": "2f7c5fa62c7027f4f7e4d5e6e0fe13b09044478e19dccd1cbc0f0a7c4696f965",
+      "git_sha": "d0f4f5fed96cb138f010c0d7dc8a9ee3ee61edd5"
+    },
+    "STORAGE.md": {
+      "size": 4396,
+      "sha256": "07c2e0b30482c33ba03a9690615d1e7e33af0bc6fd8e855d9c1703644fbcd37e",
+      "git_sha": "48b658eb3622fb8adf68a820ccf23b14a34d1838"
+    },
+    "audit_bn_cm.py": {
+      "size": 47851,
+      "sha256": "9cf4e91c02980af87e3219bdfbd817c08daf7e1f5faa4b41c3caf3797679e3f1",
+      "git_sha": "70ccdc1fb09e88418c522c1f2dd4b00e5c912a5d"
+    },
+    "boot_dp.b85": {
+      "size": 7437,
+      "sha256": "4b7db477d74b5ae2a83cf20098df98028678c4cc3c6c181db4e41543129332c0",
+      "git_sha": "50d77efcfde4395a4978d7c6762d2fc93ac59aa4"
+    },
+    "boot_dp.py": {
+      "size": 18761,
+      "sha256": "ad72e47ebc2b424599db2267cc782b30957602b58be26d2a2124c72dce0c37c3",
+      "git_sha": "a77bce53ac2ad0ce6cea992e234b5295b2c881e4"
+    },
+    "boot_mini.py": {
+      "size": 6293,
+      "sha256": "1bc6b10fe5aed76ec5174f322e62d1b3425f1d4a5699a9399871db53b6919b51",
+      "git_sha": "886edebea260426a83d541f10c618b82892ed65a"
+    },
+    "boot_s16.b85": {
+      "size": 28304,
+      "sha256": "217ed9688f296a31bb4b3490e40ba209cc7ed51fcef8c324c068e44a03a1615e",
+      "git_sha": "71fa1198112c6014665967de5e99c1ce3c27f97a"
+    },
+    "c6_adaptive.py": {
+      "size": 54543,
+      "sha256": "602fe2a2998a0cf730f54f1af701394924a8d0397e6577d83aac1fe5e1f29dbc",
+      "git_sha": "7056b4a4d86f26ef432f64e0a1b21d7199777cea"
+    },
+    "c6_data.b85": {
+      "size": 24520,
+      "sha256": "29c6448a591d69806b8c10a7e780f0c626c59e400608a05dac2a95fd1baa5de3",
+      "git_sha": "6632ffbadeadd5749c82656d5cc9cefc263e37d2"
+    },
+    "c6_witnesses.b85": {
+      "size": 40613,
+      "sha256": "2df9143a0aa9ede9f193fe30313f03a2c2dc79ccd2dae24d0633e7a4a1962516",
+      "git_sha": "c0d0900ee4ddf80ef7901555909b26b1b865df30"
+    },
+    "declared.json": {
+      "size": 673,
+      "sha256": "dcaf957427d1e6503cf085b1b08f9139444e9754cf4460d515b06a5355695170",
+      "git_sha": "3a5147d6684632de2dedeb8c6c32b12c8630b97f"
+    },
+    "descent_bn254_v6.py": {
+      "size": 64341,
+      "sha256": "05127fb58a442a1806cb6a704ca834c4f12ecf79da52178620a3129dee777d5a",
+      "git_sha": "b552776546c21981cb43c2138d0fb6812f0e64fb"
+    },
+    "exact_levels.py": {
+      "size": 5198,
+      "sha256": "692b8d4f5b4e46307a167a5a67d498ac584ec4c08b708fbfb4cddc7ac8bdb8f6",
+      "git_sha": "9a1434bf8727def88bda054a793c1ed62e6aa8fe"
+    },
+    "fd_bounds.py": {
+      "size": 59266,
+      "sha256": "8a5efb18b94bfe4e00e9d71960acefe87f59a7438983693ef3dc4ebfa591ebf6",
+      "git_sha": "97209637ad1caef41e2ea4bcb6dabdfb7726e1a9"
+    },
+    "ht_pool.b85": {
+      "size": 49369,
+      "sha256": "a7c1a98c9a0fde9c8bbeb05eefc0225e2fbff0c51ebc20b065bb17c2f8e90c31",
+      "git_sha": "0e911716845ead34367ba432825f9f66196ff7ee"
+    },
+    "hx_z6.py": {
+      "size": 11142,
+      "sha256": "38e4f3ebfdfe7c249e7eff9c048c97462032ad7338b53e3be1ad1ec9a9a53ce6",
+      "git_sha": "bf4046579545d180f529c0858cfecdffe8599a31"
+    },
+    "kernels_pt.s": {
+      "size": 64007,
+      "sha256": "88c972ced0fec8cbea7699b8f772dd9a0f0adc23a943c2da2d8ac5ea390cf10a",
+      "git_sha": "7a0832ae1ca5a7362873d65f3e9ec54f92593f7a"
+    },
+    "kernels_v32.s": {
+      "size": 57715,
+      "sha256": "21f797d18b0067fe3bac44d07fb7d56ae45395f6f5a4a47a88c3b2f50fe365c2",
+      "git_sha": "c47e544d9a774ef85244caf4fe6d80e9c9209453"
+    },
+    "model_bn254_v6.py": {
+      "size": 56761,
+      "sha256": "f1ef3478bec2268170a1f73aa7bea6ff07a5af4d70facbc1aa29b30bd61d60ef",
+      "git_sha": "258e24791f3cd730a53c1cc81b8ef652fa16886c"
+    },
+    "proof.md": {
+      "size": 20310,
+      "sha256": "f6155f2dec7bca90b30524a91a0b0bc26f3d116cd38fc7bbc21888c229591317",
+      "git_sha": "2e0b95b4f9acbc9fd746558d471929e943d01de1"
+    },
+    "pt_pop.py": {
+      "size": 30381,
+      "sha256": "a1f12b77c2b2e763193e51e5eee29496128be2ba1d968d946346fb537f255294",
+      "git_sha": "e26463dc0a94f20628cda7056086a7e544712629"
+    },
+    "pt_verify.py": {
+      "size": 63773,
+      "sha256": "4bbe00b9eda8e1854f82f1796f9dddaa86f151d5ad7bfd91f8e720ce35f66581",
+      "git_sha": "8d60adebc11197fd6b3c3603e343654feaae4102"
+    },
+    "stor_bound.py": {
+      "size": 7612,
+      "sha256": "0c54c688d0f6eafd6d68f0d5d4ac52fdba65632800e974f469dfccf065eed1f9",
+      "git_sha": "ab765bc681186213eeca38a06624e1dd9da6544d"
+    },
+    "submission.json": {
+      "size": 6524,
+      "sha256": "a1fb40da5ead4db6c8e0f78b7bd7366654c47c4b61b767eef8bd05e2bd2c18cb",
+      "git_sha": "f66cadc740966a594866c1bcccd5eeb39b638f40"
+    },
+    "v20_lat_b2.py": {
+      "size": 48194,
+      "sha256": "1f3684579491e84a50d5fd87fa689615e0a166b16a0882f1fdcf9cbfd244484e",
+      "git_sha": "59f76c4a1a8ae2f6f6e7df1041935cdf3ec27f5a"
+    },
+    "v25_verify.py": {
+      "size": 50614,
+      "sha256": "5a5f6d1523fe28a9a284735ee44b8945b92643cc2411a876bb4f418a6b78ca6e",
+      "git_sha": "7e5508be298347e394accf6c0decc88030bfd8cf"
+    },
+    "v32_verify.py": {
+      "size": 65416,
+      "sha256": "c1d68565eaed9fdfaa61be44974e5c3a2c1f28080b3f633861eb18761f690279",
+      "git_sha": "111373292e2b19319ba8e8e9c0017eef32d201f5"
+    },
+    "verify_bn254_v6.py": {
+      "size": 55279,
+      "sha256": "ac2b4b1bd3ff754d5672a3efee622136174e4907fd5f2771b26ffb795d753c7c",
+      "git_sha": "b25bf2fe41e989f77ff217e68dc36b39d77d3a6f"
+    }
+  }
+}

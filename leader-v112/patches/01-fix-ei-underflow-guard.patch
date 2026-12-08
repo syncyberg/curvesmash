@@ -1,0 +1,11 @@
+--- a/model_bn254_v6.py
++++ b/model_bn254_v6.py
+@@ -803,7 +803,7 @@
+ 			B=D;F=A-h
+ 			for(G,H)in E:
+ 				C=G*e_val
+-				if C<1e2:B+=H*exp(-C*F)
++				if C*F<1e2:B+=H*exp(-C*F)
+ 			return A-exp(-B)
+ 		B=A
+ 		for H in C(100):
