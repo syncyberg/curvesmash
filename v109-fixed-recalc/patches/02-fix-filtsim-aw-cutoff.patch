@@ -1,0 +1,20 @@
+--- a/verify_bn254_v6.py
++++ b/verify_bn254_v6.py
+@@ -431,7 +431,7 @@
+ 	AD=[[Af(Bm(BF[A],BF[B]))for B in C(6)]for A in C(6)];Ag=B(D(I(AD[B][D][A])for B in C(6)for D in C(6))for A in C(6));p=sqrt(B(D(D(I(AD[C][A][B])for C in C(6))**2 for B in C(6))for A in C(6)));Bn=Af([x(A)for A in M.W_COEFFS]);Bo={A:Af([x(A)for A in M.F_REC_COEFFS[A]])for A in(0,2,4,6,8)};Bp=D(B(D(I(D(Bo[E][A]*AD[A][F][B]for A in C(6)))for F in C(6))for B in C(6))for E in(0,2,4,6,8));BG=B(D(I(D(Bn[A]*AD[A][E][B]for A in C(6)))for E in C(6))for B in C(6));BH=log2(Bp)+7.*log2(Ag)+384.;BI=log2((M.U_BN254+1)*BG+3.)+log2(Ag)+96.;BJ=log2(((M.U_BN254+1)*BG+2.)*2.**256+2.**320)+log2(Ag);BK=H(6.*(log2(p)+BH),2);BL=H(6.*(log2(p)+BI),2);BM=H(6.*(log2(p)+BJ),2)
+ 	def Ah(rb):return D((5-A)**2*(24*ceil((A+1)*rb/64.)**2+16*ceil((A+1)*rb/64.)*(ceil(A*rb/64.)if A else 1)+60*ceil((A+1)*rb/64.))for A in C(5))
+ 	y=ceil(BK/64.);z=ceil(BL/64.);A0=ceil(BM/64.);BN=B(Ah(log2(p)+BH)+Ah(log2(p)+BI)+450000,Ah(log2(p)+BJ)+150000);BO=B(4*(y+z)+4170*(y+z)+18990+41*y*(6*y+10)+41*z*(6*z+10),4*A0+4170*A0+9495+41*A0*(6*A0+10));BP=A4==0 and AB==0 and i<48 and S[0]<128 and S[1]<160 and y<=40 and z<=16 and A0<=32 and BN<DESC.NORMS and BO<DESC.TDIV;Bq=Aq and AS and A3<1e-08 and j(A>=G for A in AT)and B4 and B7 and R(AU)>=G and Ac==24 and A(e[AE])==24 and A(e[AF])==24;return Y(ok=A2 and n and Ab and Bq and BP,prenorm_gate_uniform_ok=BP,sq_gate_max_cb=i,bt_gate_max_ab=S,sq_gate_fails=A4,bt_gate_fails=AB,sq_nf_hi_bits=BK,sq_ng_hi_bits=BL,bt_ng_hi_bits=BM,gate_norms_wc=BN,gate_tdiv_wc=BO,all_24_sq_reduced_live_by_bareiss_910=A2,all_24_boot_bareiss_910_certified=n,boot_gt_subgroup_ok=Ab,cells4_exact_cardinality_ok=Aq,special_q_count=A(e[AE]),special_q_sides=Au,special_q_bits=At,exact_side_divisibility_ok=AS,boot_count=A(e[AF]),boot_candidates_gated=144*Ac,exact_int_vs_fp_max_err_bits=H(A3,12),paired_joint_smooth_ratios_r4=AT,hi_radius_R16_128_min_paired_ratio=H(R(AU),2),cf_sextiles_obs=B5,cg_sextiles_obs=B6,cf_quantiles_p10_25_50_75_90_max=[AA(a,A)for A in B8],cg_quantiles_p10_25_50_75_90_max=[AA(b,A)for A in B8],qbins_hi_6_of_6_ok=B7,qbins_lo_6_of_6_ok=B4)
+-def d(log2U,Lf=64.,Lg=64.,Nf=373.92,Ng=462.41,excess=.105,t_dense=.8):
++def d(log2U,Lf=64.,Lg=64.,Nf=373.92,Ng=462.41,excess=.105,t_dense=.65):
+ 	A=t_dense;J=excess*2.**log2U;E=R(A*R(Lf,Lg),B(8.,log2(J/25.)+log2(3.)));F=K
+ 	for(L,N)in((Nf/Lf,Lf),(Ng/Lg,Lg)):
+ 		D=E/N
+@@ -451,7 +451,7 @@
+ 	def Bg(v):A=Ch.get(v);return A if A is not S else I(V(v[0],v[1])[0])+I(V(v[0],v[1])[1])+I(V(v[0],v[1])[2])
+ 	def Cj(v):A=Ci.get(v);return A if A is not S else B(I(V(v[0],v[1])[0]),I(V(v[0],v[1])[1]),I(V(v[0],v[1])[2]))
+ 	def Ao(v):return v in Be
+-	B4,B5=Cf/u,Cg/v;Bh=2.**u/(u*Bc);Ck=2.**v/(v*Bc);Bi=Bh+Ck;Cl=Bh/Bi;q=1<<log2U;Bj=P(H(q*Cl));Cm=q-Bj;i=P(H(Bd*q));AW=.8;B6=R(AW*R(u,v),B(8.,log2(i/25.)+log2(3.)));B7=M._primes_upto(P(floor(2.**B6)));Cn=(A(B7)+5)//6;AJ=q+2*Cn;Ap=400;AX=[AW+(G-AW)*(A+.5)/Ap for A in C(Ap)];AK,AL=[],[];B8=B9=K
++	B4,B5=Cf/u,Cg/v;Bh=2.**u/(u*Bc);Ck=2.**v/(v*Bc);Bi=Bh+Ck;Cl=Bh/Bi;q=1<<log2U;Bj=P(H(q*Cl));Cm=q-Bj;i=P(H(Bd*q));AW=.65;B6=R(AW*R(u,v),B(8.,log2(i/25.)+log2(3.)));B7=M._primes_upto(P(floor(2.**B6)));Cn=(A(B7)+5)//6;AJ=q+2*Cn;Ap=400;AX=[AW+(G-AW)*(A+.5)/Ap for A in C(Ap)];AK,AL=[],[];B8=B9=K
+ 	for b in AX:B8+=2.**(u*(b-G))/b;B9+=2.**(v*(b-G))/b;AK.append(B8);AL.append(B9)
+ 	AK=[A/B8 for A in AK];AL=[A/B9 for A in AL];Co=[M.kappa_rho(B4,A)for A in AX];Cp=[M.kappa_rho(B5,A)for A in AX];A7=[K]*AJ;Aq=[K]*AJ;r=0;Bk=(G-AW)/Ap;AM=B3.bisect_left;Ar=AV.random;As=Ap-1;Cq=[AM(AK,A/512.)for A in C(512)];Cr=[AM(AK,(A+1)/512.)for A in C(512)];Cs=[AM(AL,A/512.)for A in C(512)];Ct=[AM(AL,(A+1)/512.)for A in C(512)];Bl=Bd*Bi/i
+ 	for _ in C(Bj):A0=Ar();m=P(A0*512.);n=AM(AK,A0,Cq[m],Cr[m]);n=As if n>As else n;b=AX[n]+(Ar()-.5)*Bk;o=Bl*Co[n]/2.**(u*b);A7[r]=G if o>G else o;Aq[r]=u*b;r+=1

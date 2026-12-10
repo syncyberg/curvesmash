@@ -1,0 +1,931 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,multirow,array}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{listings}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=ForestGreen,urlcolor=MidnightBlue]{hyperref}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+% Notation macros
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\Cl}{\mathrm{Cl}}
+\newcommand{\Norm}{\mathrm{N}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\Gal}{\mathrm{Gal}}
+\newcommand{\disc}{\mathrm{disc}}
+\newcommand{\exc}{\mathrm{exc}}
+\newcommand{\exccrit}{\mathrm{exc}_{\mathrm{crit}}}
+\newcommand{\surp}{\mathrm{surplus}_u}
+\newcommand{\texcrel}{\mathrm{TEXC\_REL}}
+\newcommand{\kerR}{\ker_{\ZZ/r\ZZ}}
+\renewcommand{\_}{\ifmmode\text{\char95}\else\char95\allowbreak\fi}
+\newcommand{\leanid}[1]{\textup{\texttt{\footnotesize #1}}}
+\emergencystretch=1.8em
+
+\definecolor{codebg}{RGB}{248,249,250}
+\definecolor{coderule}{RGB}{210,214,220}
+\definecolor{barbug}{RGB}{192,57,43}
+\definecolor{barfix}{RGB}{31,97,141}
+\definecolor{barmid}{RGB}{39,138,108}
+\definecolor{barlayer2}{RGB}{125,60,152}
+\definecolor{barlayer3}{RGB}{93,109,126}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{coderule},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\title{\textbf{Formal Verification and Percolation Audit of BN254 Special Tower NFS Filtering}\\[0.35em]
+\large Discharging $\Cl(K)[r]=0$, Refuting the Initial-Degree Cutoff Bug,\\and Reconciling Stage-Boundary Cost Ledgers}
+
+\author{Lab\thanks{Zero-dependency Lean~4.35.0 formal verification suite (\texttt{H3Lean}, 9,189 lines, 100 audited theorems, 0 \texttt{sorry}, 0 \texttt{native\_decide}, 0 custom axioms), deterministic 60-digit \texttt{Decimal} solvers, automated L1/L2/L3 regression auditor, and pinned CurveSmash reproduction harnesses are archived in the accompanying repository branch \texttt{ei-cutoff-repro}.}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Concrete classical security estimates for the pairing-friendly curve \textsc{BN254} (\texttt{alt\_bn128}, $254$-bit prime $p$, embedding degree $k=12$) diverged sharply in late 2026: published tower-$\alpha$ and $1$~EB memory-constrained Special Tower Number Field Sieve (STNFS) analyses sit near $97.9$--$102$~bits, whereas competitive scalar-AArch64 CurveSmash submissions on the base-ring-twisted $(6,2)$ \texttt{MONIC\_M1} architecture drove normalized scores down to $75.46$--$75.92$~units. Because full-scale sieving at $2^{75}$--$2^{102}$ operations cannot be executed end-to-end, establishing whether these drops reflect genuine algorithmic gains or stage-boundary modeling defects requires machine-checked mathematics paired with exact forensic audits.
+
+We present a four-part mathematical, formal, and empirical audit of Stage-2/3 filtering and its downstream boundaries in the $(6,2)$ \textsc{BN254} STNFS pipeline, verified in a zero-dependency \textsc{Lean~4.35.0} library of $9{,}189$~lines and $100$ \texttt{\#print axioms}-audited theorems ($18$ pure zero-axiom kernel certificates, $0$~\texttt{sorry}, $0$~\texttt{native\_decide}, $0$~custom axioms):
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Formal Discharge of $\Cl(K)[r]=0$ and Deterministic Filtering Core (Section~\ref{sec:algebra_filtering}).} Constructing explicit integral suborders and proving Dedekind $2$-maximality plus in-Lean Minkowski-to-Rankin finite-sum bounds ($s=2$ and $s=13/12$, assuming only $\pi>3$), we prove $h(K)<r$ and hence $\Cl(K)[r]=0$ for all three tower fields $K\in\{K_h,K_f,K_g\}$ (margins $239.65$, $37.40$, and $3.94$~bits). This formally discharges the class-group $r$-torsion clause of Hypothesis~\texttt{H3-c} in Botrel~\cite{botrel2026} and Hypothesis~\texttt{H-SM} in Sullivan~\cite{sullivan2026b} (leaving Al~Aswad--Pierrot--Thom\'e's GSM evaluation-rank Assumption~21~\cite{alaswad2026} strictly separate). Over the Eisenstein ring $\ZZ[\omega]$, we further formalize guarded Algorithm~3 filtering (termination, zero-column-loss conservation, LIFO back-substitution, multi-step trim-free kernel bijection over $\ZZ/r\ZZ$), exhibit a $\ZZ[\omega]\bmod 7$ counterexample proving that zero-column-loss row trimming can strictly enlarge the kernel, and prove exact Schur-complement kernel equivalence upstream of Botrel's Theorem~12.
+  \item \textbf{Percolation Truncation Bias, Quadrature Dominance, and Exact \texttt{v86}/\texttt{v109}/\texttt{v112} Refutations (Section~\ref{sec:percolation}).} We isolate a two-character underflow-guard bug in the CurveSmash 2-core density-evolution function \texttt{EI} (\texttt{if C < 1e2} testing initial prime degree $C_i=a_i\,\exc$ instead of surviving 2-core degree $C_i(1-h)$). Applying \emph{only} this two-character fix flips the official verifier \texttt{audit\_bn\_cm.py} on the \#1 leader \texttt{bn254-c6-v112-gt} ($75.4613$) from \texttt{PASS} ($25/25$) to \texttt{FAIL} ($24/25$, \texttt{peel\_ok}). We prove the \emph{Quadrature Direction Theorem}: under pairwise dominance $a_{\mathrm{right}}\le a_{\mathrm{mid}}$ and $b_{\mathrm{mid}}\le b_{\mathrm{right}}$ (verified with $0/2{,}060$ bin violations across \texttt{v85}/\texttt{v86}, \texttt{v109}, and \texttt{v112}), right-endpoint quadrature is strictly \emph{more conservative} on $1-h^*$ than midpoint quadrature ($+8.24\%$ to $+10.06\%$ higher survival under midpoint), proving that the \texttt{C < 100} cutoff drives $\approx 100\%$ of the $6.67\times$--$13.69\times$ survival collapse. Without any dominance or sum-bound hypotheses, Lean~4 refutes both the exact $670$-bin (\texttt{v86}/\texttt{v109}) and exact $720$-bin (\texttt{v112}) tables, and proves finite-ladder non-identifiability from $U'\le 2^{28}$ to $2^{56.5}$.
+  \item \textbf{172-Submission Forensic Census, Model-Internal Repairs, and L1/L2/L3 Auditor (Section~\ref{sec:census}).} Auditing all $172$ AI-validated \texttt{bn254-gt-dlp} submissions traces the bug to \texttt{gbotrel}'s \texttt{v6z-noband3} (\texttt{2026-11-20 12:16:54Z}) and $100\%$ ($50/50$) of subsequent STNFS submissions (all Top~48): $18$ fail \texttt{peel\_ok}, $24$ fail downstream ledger checks, and $8$ remain dormant. Model-internal self-consistent repairs add $+1.24$ to $+1.32$~bits on \texttt{v112} ($75.46\to 76.70/76.78$) and $+2.07$~bits on \texttt{v109} ($75.56\to 77.64$), and expose the exact single-emitter $2^{64}$~B RAM ceiling in \texttt{stor\_bound.py}. We specify a three-layer (L1/L2/L3) automated regression detector backed by $37$ unit tests.
+  \item \textbf{Stratified Reconciliation with Sullivan's Sub-Critical $0.4$ Peeling Mirage (Section~\ref{sec:reconciliation}).} We explicitly reconcile our Stage-3 \texttt{EI}-only lower bounds with Sullivan's independent exposure of the Stage-3$\to$4 hardcoded $h=0.4$ descent shortcut~\cite{sullivan2026b}. Even our cleanest \texttt{EI}-fixed \texttt{v112} point \texttt{D1} ($76.7039$, $1-h^*=7.558\times 10^{-4}$) retains a $793.88\times$ survival inflation and $9.21\times$ ($3.203$~b) 2-core coverage gap against legacy $h=0.4$ (formally certified in Lean~4). Tightening the CurveSmash-to-complete-\texttt{Ir} unit bridge to $1/1000$~bit ($15.646 < \log_2(20{,}000/0.39) < 15.647$), we establish a strictly ordered four-layer ledger bridging our Stage-3 bounds, Sullivan's zero-$0.4$ supercritical models ($79.80$--$80.81$~u $=95.45$--$96.46$~b complete \texttt{Ir}, including \texttt{KNAP-6G/9G} early abort~\cite{dvijotham2026,sullivan2026b}), and external $1$~EB / literature benchmarks ($97.87$--$102$~b~\cite{sullivan2026a,guillevic2021alpha}).
+\end{enumerate}
+\end{abstract}
+
+\noindent\textbf{Keywords:} \textsc{BN254}, Special Tower Number Field Sieve, Formal Verification, Lean~4, Class Number Bounds, 2-Core Percolation, Molloy--Cooper Threshold, Structured Gaussian Elimination, Cryptanalytic Cost Models.
+
+%==============================================================================
+\section{Introduction}
+\label{sec:intro}
+%==============================================================================
+
+The Barreto--Naehrig pairing-friendly curve \textsc{BN254}~\cite{bn2006} ($u = 4{,}965{,}661{,}367{,}192{,}848{,}881$, $254$-bit primes $p(u)=36u^4+36u^3+24u^2+6u+1$ and $r(u)=36u^4+36u^3+18u^2+6u+1$, embedding degree $k=12$) underpins widely deployed Ethereum precompiles (EIP-196/197) and succinct proof systems. Classical discrete-logarithm attacks in $\FF_{p^{12}}^\times$ proceed via the Special Tower Number Field Sieve (STNFS)~\cite{kim2016,barbulescu2019,guillevic2021alpha}, augmented in 2026 by high-order Galois Schirokauer Maps (GSM)~\cite{alaswad2026} and refined concrete cost ledgers~\cite{botrel2026,curvesmash2026,sullivan2026a,sullivan2026b}.
+
+During November--December 2026, competitive submissions to the \texttt{bn254-gt-dlp} benchmark of CurveSmash~\cite{curvesmash2026}---evaluating memory-unconstrained scalar-AArch64 instruction counts on a fixed base-ring-twisted $(6,2)$ \texttt{MONIC\_M1} tower---rapidly lowered claimed normalized scores from $87.78$~units down to $75.4613$~units (\texttt{bn254-c6-v112-gt}, PR~\#6259). Converting CurveSmash's normalized $0.39$-gated $20{,}000$-\texttt{Ir} units to complete-run scalar AArch64 instructions adds $+\log_2(20{,}000/0.39) = +15.646166$~bits, placing $75.4613$~units at $91.11$~bits of complete \texttt{Ir}---far below published $1$~EB memory-constrained and tower-$\alpha$ security estimates of $97.87$--$102$~bits~\cite{guillevic2021alpha,sullivan2026a}.
+
+Auditing this gap reveals that the $75.x$ frontier was distorted by \emph{two coupled but mathematically distinct stage-boundary defects}, together with uncertified algebraic hypotheses left open in the underlying filtering literature:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Defect~1 (Stage-3 Analytical Underflow Guard; this work):} Inside the 2-core density-evolution function \texttt{EI} (\texttt{DZ} / \texttt{\_peel\_fixed\_point}) of \texttt{model\_bn254\_v6.py}, the exponential guard \texttt{if C < 1e2} tests the \emph{initial} prime degree $C_i = a_i\,\exc$ rather than the \emph{surviving} 2-core degree $C_i(1-h)$. Near the peeling threshold $1-h \sim 10^{-4}$, this silently omits $424/670$ bins (\texttt{v86}/\texttt{v109}) or $456/720$ bins (\texttt{v112}) whose surviving exponent $C_i(1-h)$ is $O(1)$, inflating $1-h^*$ by $6.67\times$--$13.69\times$ and masking sub-threshold 2-core collapse. Fixing \emph{only} those two characters immediately flips each top submission's own official verifier (\texttt{audit\_bn\_cm.py}) from \texttt{PASS} to \texttt{FAIL} on \texttt{peel\_ok}, without introducing any new model assumption.
+  \item \textbf{Defect~2 (Stage-3$\to$4 Hardcoded $h=0.4$ Descent Shortcut; Sullivan~\cite{sullivan2026b}):} Independently, Sullivan~\cite{sullivan2026b} exposed that Stage-4 individual-logarithm descent (\texttt{descent\_bn254\_v6.py}) replaced the true peeling survival $1-h^*$ with a hardcoded constant $h=0.4$ ($1-0.4=0.60$) below $54.4$~bits across the \texttt{v84}/\texttt{v85-6g} lineage (and still present in \texttt{v112}). Even when Stage-3 \texttt{EI} is repaired, keeping $h=0.4$ creates a $793.88\times$ survival inflation on our \texttt{v112} repair \texttt{D1}; removing it forces collection into the supercritical regime ($79.80$--$80.81$~units $= 95.45$--$96.46$~b complete \texttt{Ir}).
+  \item \textbf{Algebraic and Filtering Foundations (Hypothesis~\texttt{H3}; this work):} Both Botrel~\cite{botrel2026} (Table~11, \texttt{H3-c}) and Sullivan~\cite{sullivan2026b} (\S2.1, \texttt{H-SM} in \texttt{v115\_pi/RANK-BRIDGE.md}) assume without formal certificate that the tower class groups carry no $r$-torsion ($\Cl(K_i)[r]=0$ or $\Cl(K_i)[r]_\chi=0$). Furthermore, Botrel's Lean~4.36 Theorem~12 certifies static block-triangular SGE matrices but leaves the dynamic Algorithm~3 loop, zero-column-loss invariant, and row-trimming rank seam unformalized.
+\end{itemize}
+
+\subsection{Contributions and Constructive Positioning}
+
+Rather than treating our Stage-3 \texttt{EI} audit and Sullivan's Stage-3$\to$4 peeling-mirage analysis~\cite{sullivan2026b} as competing claims, we organize all results into a unified, strictly stratified mathematical and formal framework (Table~\ref{tab:positioning}). Specifically:
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Complete Machine-Checked Verification of \texttt{H3-c} and Deterministic Filtering (Section~\ref{sec:algebra_filtering}).} In \leanid{H3Lean/ClassNumber.lean} and \leanid{H3Lean/FilteringCore.lean}, we discharge $\Cl(K)[r]=0$ for $K_h, K_f, K_g$ directly from Minkowski's ideal-counting sum via explicit integral suborders and in-Lean Rankin derivations, and formally verify the entire deterministic $\ZZ[\omega]$ guarded filtering state machine, multi-step trim-free kernel bijection, \texttt{ExcessTrim} rank-loss counterexample, and Schur-complement equivalence.
+  \item \textbf{Formal Percolation Analysis, Quadrature Direction Theorem, and Exact \texttt{v86}/\texttt{v109}/\texttt{v112} Refutations (Section~\ref{sec:percolation}).} In \leanid{H3Lean/PercolationAudit.lean} and \leanid{H3Lean/V112AuditAndBridges.lean}, we prove general truncation-bias monotonicity, establish that right-endpoint quadrature is strictly \emph{more conservative} than midpoint quadrature across all $2{,}060$ bins (isolating the \texttt{C < 100} cutoff from quadrature choice in Sullivan's midpoint \texttt{EK()} comparison), refute both the exact $670$-bin (\texttt{v86}/\texttt{v109}) and $720$-bin (\texttt{v112}) tables inside the Lean kernel with zero dominance or sum-bound hypotheses, and prove finite-ladder non-identifiability.
+  \item \textbf{Complete 172-Submission Forensic Audit and L1/L2/L3 Regression Detector (Section~\ref{sec:census}).} We establish the exact provenance, four-phase evolution, and per-submission impact across all $172$ AI-validated CurveSmash entries, compute self-consistent model-internal recalculations on \texttt{v112} and \texttt{v109} alongside exact \texttt{stor\_bound.py} single-emitter $2^{64}$~B RAM thresholds, and formalize a three-layer automated auditor ($37/37$ unit tests passing).
+  \item \textbf{Stratified Four-Layer Ledger Reconciliation (Section~\ref{sec:reconciliation}).} We quantitatively bridge our Stage-3 \texttt{EI}-only lower bounds (\texttt{v112} \texttt{D1}/\texttt{B1}, \texttt{v109} \texttt{B1}) with Sullivan's zero-$0.4$ supercritical models (\texttt{v115}, diagnostic \texttt{v84}-fix, bulk-sync \texttt{v109}/\texttt{v110}, including \texttt{KNAP-6G/9G} early abort~\cite{dvijotham2026,sullivan2026b}) and external physical-memory benchmarks~\cite{sullivan2026a,guillevic2021alpha}, supported by a $1/1000$-bit Lean~4 unit-bridge certificate and dual epistemic boundaries.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Complementary scope and verification architecture across Botrel~\cite{botrel2026}, Sullivan~\cite{sullivan2026a,sullivan2026b}, and this work. Every Lean~4 claim in this work is zero-dependency (\textsc{Lean~4.35.0}, $9{,}189$~LOC, $100$ audited theorems, $0$~\texttt{sorry}, $0$~\texttt{native\_decide}, $0$~custom axioms).}
+\label{tab:positioning}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Pipeline Layer} & \textbf{Botrel (ePrint 2026/2831)} & \textbf{Sullivan (\texttt{ecdlp.dev} I \& II)} & \textbf{This Work (\texttt{H3Lean} + Audit)} \\
+\midrule
+Tower algebra & CM $j=0$ splitting; $\chi^2-\chi+1\equiv 0$ (Lean~4.36) & Non-Galois $|\Aut(K_h)|=3$, order-6 $\tau$, GSM $(4,1)$ ranks, 12D $\alpha$ (Lean~4.28) & 254-bit Pocklington prime $r$, Dedekind $2$-maximality, exact \texttt{v86} poly match \\
+\addlinespace[2pt]
+\textbf{Class groups ($\Cl(K)[r]=0$)} & Unproved hypothesis \texttt{H3-c} (Table~11) & Unproved hypothesis \texttt{H-SM} (\texttt{RANK-BRIDGE.md}) & \textbf{Formally discharged} ($h(K)<r$ for $K_h,K_f,K_g$ from Minkowski sum) \\
+\addlinespace[2pt]
+Dynamic filtering \& SGE & Static block-triangular SGE (Thm.~12, Lean~4.36) & Star-graph counterexample (\texttt{reconstructlog\_star}) & Dynamic Alg.~3 state machine, trim-free kernel bij., \texttt{ExcessTrim} witness, Schur equiv. \\
+\addlinespace[2pt]
+Stage-3 \texttt{EI} cutoff & Present in \texttt{v60} (\texttt{DZ}, $+0.179$~b) & Midpoint \texttt{EK()} comparison ($35.9\times\!\to\!437.6\times$) & Exact 2-char \texttt{PASS$\to$FAIL}, Quadrature Direction Thm., exact $670$/$720$-bin Lean refutations \\
+\addlinespace[2pt]
+Stage-3$\to$4 $h=0.4$ & Not in \texttt{v60} (\texttt{G\_HI\_ONE\_ON=False}) & \textbf{Exposed \& removed}: supercritical \texttt{v109}/\texttt{v110}/\texttt{v115} ($79.80$--$80.81$~u) & Quantitative \texttt{D1}-vs-$0.4$ gap cert ($793.9\times$, $9.21\times$), $1/1000$-b bridge, 4-layer ledger \\
+\addlinespace[2pt]
+Stage-4 early abort & 3-gate boot & \textbf{\texttt{KNAP-6G/9G}} transfer of~\cite{dvijotham2026} ($2.43\times$ boot ECM; $-0.045$ to $-0.113$~b) & Cited \& preserved cleanly in Layer~2 reconciliation \\
+\addlinespace[2pt]
+Leaderboard audit & Single-submission analysis & Focused audit (\texttt{v84}/\texttt{v85}/\texttt{v109}/\texttt{v110}/\texttt{v115}) & Full $172$-entry census, provenance, L1/L2/L3 automated detector ($37$ tests), \texttt{stor\_bound} sweeps \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%==============================================================================
+\section{Algebraic Foundations, Formal Discharge of \texorpdfstring{$\Cl(K)[r]=0$}{Cl(K)[r]=0}, and Deterministic Filtering}
+\label{sec:algebra_filtering}
+%==============================================================================
+
+\subsection{The Base-Ring-Twisted \texorpdfstring{$(6,2)$}{(6,2)} BN254 Tower}
+\label{sec:tower_setup}
+
+As carefully clarified by Barbulescu--Duquesne~\cite{barbulescu2019} and Sullivan~\cite{sullivan2026b}, Kim--Barbulescu's coprime exTNFS theorem~\cite{kim2016} requires $\gcd(\eta,\kappa)=1$ and therefore excludes $(\eta,\kappa)=(6,2)$. The audited CurveSmash \textsc{BN254} architecture instead uses a \emph{base-ring-twisted $(6,2)$ Special TNFS} pair $(h, f_{M1}, g_{M1})$:
+\begin{align}
+  h(y) &= y^6 - 2y^5 + y^4 + 2y^3 - 4y + 3, \qquad \disc(h) = -2^9\cdot 3^2\cdot 19^2, \label{eq:h_poly}\\
+  f_{M1}(x) &= x^8 + (8+5w)x^6 + (30+6w)x^4 + (-4-7w)x^2 + (-5-2w) \in \ZZ[w][x^2], \label{eq:f_poly}\\
+  g_{M1}(x) &= \bigl((u+1)w + 2\bigr)x^2 + 1 \in \ZZ[w][x^2], \label{eq:g_poly}
+\end{align}
+where $K_h = \QQ[y]/(h(y))$ contains the imaginary quadratic subfield $\QQ(\sqrt{-2})$ via $w = -y^5 + y^4 - y^2 - 2y = -2 + \sqrt{-2} \in \OO_{K_h}$ ($w^2 + 4w + 6 = 0$), and $K_f = K_h[x]/(f_{M1}(x))$ ($\deg 48$), $K_g = K_h[x]/(g_{M1}(x))$ ($\deg 12$). Although $K_h/\QQ$ is non-Galois with $\Aut(K_h/\QQ) = \langle \sigma \rangle \cong C_3$~\cite{sullivan2026b}, $\sigma$ fixes $w$ pointwise; combining $\sigma$ with $x \mapsto -x$ yields a cyclic order-$6$ automorphism $\tau = (\sigma, x \mapsto -x)$ on both $K_f$ and $K_g$ inducing $\mathrm{Frob}_p^{10}$ on $\FF_{p^{12}}$ with primitive sixth-root eigenvalue $\chi = 36u^3 + 18u^2 + 6u + 2 \pmod r$ satisfying $\chi^2 - \chi + 1 \equiv 0 \pmod r$.
+
+In \leanid{H3Lean/ClassNumber.lean}, we begin by establishing the arithmetic bedrock directly inside the Lean~4 kernel without external libraries:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \leanid{isPrime\_R\_BN254}: complete recursive Pocklington primality proof for the $254$-bit order $r = \texttt{R\_BN254}$ via structurally recursive modular exponentiation and explicit B\'ezout witnesses down to trial-division leaves $< 6{,}000$;
+  \item \leanid{bn254\_chi\_identities} and \leanid{bn254\_gcd\_r\_p6\_minus\_1}: kernel proofs of $\chi^2 - \chi + 1 \equiv 0 \pmod r$ and $\gcd(r, p^6-1) = 1$;
+  \item \leanid{v86\_tower\_poly\_match}: coefficient-by-coefficient equality between the Lean tower representation and CurveSmash's \texttt{model\_bn254\_v6.py} constants (\texttt{F\_REC\_COEFFS}, \texttt{W\_COEFFS}, \texttt{SIGMA\_NUM}).
+\end{itemize}
+
+\subsection{Formal Discharge of Hypothesis \texttt{H3-c}: \texorpdfstring{$\Cl(K_h)[r] = \Cl(K_f)[r] = \Cl(K_g)[r] = 0$}{Cl(Kh)[r]=Cl(Kf)[r]=Cl(Kg)[r]=0}}
+\label{sec:class_number}
+
+In both Botrel~\cite{botrel2026} (Table~11, \texttt{H3-c}) and Sullivan~\cite{sullivan2026b} (\S2.1, \texttt{H-SM}), lifting factor-base relations modulo $r$ into virtual logarithms and reducing Schirokauer columns via Galois Schirokauer Maps~\cite{alaswad2026} requires trivial class-group $r$-torsion $\Cl(K)[r] = 0$ (or its $\chi$-isotypic component $\Cl(K)[r]_\chi = 0$). Since $r$ is prime, Lagrange's theorem implies $\Cl(K)[r]=0$ whenever the class number satisfies $h(K) < r$.
+
+A naive polynomial-discriminant bound fails catastrophically on $K_f$ ($\deg 48$) and $K_g$ ($\deg 12$). To certify $h(K) < r$ with comfortable margin inside a zero-dependency proof assistant, we construct explicit tight integral suborders, certify Dedekind $2$-maximality, and derive Rankin bounds \emph{directly inside Lean} from Minkowski's finite ideal-counting sum.
+
+\begin{theorem}[Explicit Suborders, Signatures, and Dedekind $2$-Maximality]
+\label{thm:suborders}
+In \path{H3Lean/ClassNumber.lean}, the following algebraic certificates hold inside the Lean~4 kernel:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Base field $K_h$ ($\deg 6$, $r_1=0, r_2=3$):} Over any linearly ordered field $R$, $h(y) = (y^3-y^2+1)^2 + 2(y-1)^2 > 0$ (\leanid{h\_bn254\_totally\_complex}), and $h$ is irreducible modulo $5$ (\leanid{h\_irred\_mod\_5}). An explicit rank-$3$ $\ZZ[\sqrt{-2}]$-suborder $\OO_h \subset \OO_{K_h}$ of index $[\OO_h:\ZZ[y]]=3$ is multiplicatively closed (\leanid{Oh\_mul\_closed}, \leanid{Oh\_index\_3\_check}) with relative trace Gram determinant $-17 + 6\sqrt{-2}$ of norm $19^2$ (\leanid{Oh\_disc\_and\_eisenstein\_19}), yielding $|\Delta_{K_h}| \le |\disc(\OO_h)| = 184{,}832 = 2^9\cdot 19^2$. Moreover, $h(y) \equiv (y^3+y^2+1)^2 \pmod 2$ with $y^3+y^2+1$ irreducible over $\FF_2$, and the explicit B\'ezout identity $(y^3+y^2+1)y + (y^2+1)(y^2+y+1) \equiv 1 \pmod 2$ verifies Dedekind's $2$-maximality criterion (\leanid{h\_mod\_2\_inertia}, \leanid{h\_dedekind\_2\_maximal}), ensuring $2\OO_{K_h} = \mathfrak{P}^2$ with $\Norm(\mathfrak{P})=8$ and hence at most two primes above $2$ in $K_g$, each of norm $\ge 8$.
+  \item \textbf{Degree-$48$ field $K_f$ ($r_1=0, r_2=24$):} Irreducibility witnesses modulo $17$ and $43$ establish $[K_f:\QQ]=48$ (\leanid{F\_irred\_mod\_17}, \leanid{fM1\_irred\_witness\_43}). Letting $s=\sqrt{-2}$ and $t=x^2$ on the intermediate degree-$8$ field $L_f^+ = \QQ(s,t)$, the explicit rank-$4$ $\ZZ[s]$-suborder
+  \[
+    \OO_1 = \ZZ[s]\!\left\{1,\; t,\; \frac{(t+1-s)^2}{3s},\; \frac{(t+1-s)^3}{3s}\right\} \subset \OO_{L_f^+}
+  \]
+  is multiplicatively closed with relative Gram determinant $108$ (\leanid{O1\_basis\_def\_check}, \leanid{O1\_mul\_closed}), tightening $|\Delta_{L_f^+}|$ by $324^2 = 104{,}976\times$ down to $2^{16}\cdot 3^6$ and yielding $|\Delta_{K_f}| \le |\disc(\OO_f)| = 2^{144}\cdot 3^{42}\cdot 19^{16}$ (\leanid{O1\_and\_Kf\_disc\_cert}).
+  \item \textbf{Degree-$12$ field $K_g$ ($r_1=0, r_2=6$):} Since $u$ is odd, $-((u+1)w+2) = s^2\beta$ for $\beta = -u + \frac{u+1}{2}s \in \ZZ[s]$ with $17\mid \Norm(\beta)$ and $17^2\nmid \Norm(\beta)$, certifying $[K_g:K_h]=2$, extracting a square factor $4^3=64$ from the relative discriminant, and yielding $|\Delta_{K_g}| \le 184{,}832^2 \cdot 4^6 \cdot \Norm(\beta)^3$ (\leanid{Kg\_beta\_and\_disc\_cert}).
+\end{enumerate}
+\end{theorem}
+
+Rather than axiomatizing analytic Dedekind zeta bounds, we derive all three Rankin inequalities inside Lean from Minkowski's ideal-counting sum $h(K) \le \sum_{m=1}^{B} a_K(m)$ ($B \le M_K$) over an arbitrary linearly ordered field $R$ with $\pi > 3$ using elementary finite telescoping sums and binomial convexity.
+
+\begin{theorem}[In-Lean Minkowski-to-Rankin Derivation and \textup{\texttt{H3-c}} Discharge]
+\label{thm:minkowski_rankin}
+Let $R$ be a linearly ordered field with $\pi > 3$, and let $d_n(m)$ denote the $n$-fold divisor function.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Combinatorial ideal-counting bound (\leanid{padTuple\_injective\_and\_valid}):} At every prime power $p^k$, the number of integral ideals of norm $p^k$ in a degree-$n$ number field satisfies $a_K(p^k) \le d_n(p^k)$.
+  \item \textbf{Rankin $s=2$ derivation (\leanid{minkowski\_to\_rankin\_s2}, \leanid{sum\_inv\_sq\_lt\_two}):} If $h \le \sum_{m=1}^{B} a(m)$ with $0 \le a(m) \le d_n(m)$ and $B \le M_K$, then $\sum_{k=1}^{B} k^{-2} < 2$ implies $h < 2^n M_K^2$.
+  \item \textbf{$2$-adic split Rankin $s=13/12$ derivation (\leanid{minkowski\_to\_rankin\_s13\_12}):} Writing $m = 2^{v_2(m)} m_{\mathrm{odd}}$ (\leanid{padicVal2\_oddPart\_spec}), if $a(m) \le \mathrm{twoPart}(v_2(m))\, d_n(m_{\mathrm{odd}})$ (enforced on $K_g$ by Dedekind $2$-maximality, where at most two primes of norm $\ge 8$ lie above $2$), then elementary telescoping bounds $\sum_{k\,\text{odd}} k^{-13/12} < 7$ (\leanid{sum\_odd\_pow13\_12\_lt\_seven}) and $\sum_{v\ge 0} \mathrm{twoPart}(v)\, 2^{-13v/12} < 64/49$ (\leanid{sum\_two\_part\_lt\_64\_49}) yield
+  \[
+    h^{12} < \left(\frac{64}{49}\right)^{12} \cdot 7^{12n} \cdot M_K^{13}.
+  \]
+  \item \textbf{End-to-end BN254 discharge (\leanid{H3c\_discharge\_bn254\_from\_minkowski}):} Combining Theorem~\ref{thm:suborders}, the pure-integer kernel margin certificates (\leanid{bn254\_Kh\_bound\_nat}, \leanid{bn254\_Kf\_bound\_nat}, \leanid{bn254\_Kg\_bound\_nat}), and Lagrange's theorem (\leanid{FiniteAbGroup.trivial\_r\_torsion\_of\_lt\_prime}) proves $h(K) < r$ and hence
+  \[
+    \Cl(K_h)[r] = 0, \qquad \Cl(K_f)[r] = 0, \qquad \Cl(K_g)[r] = 0,
+  \]
+  with exact verified margins summarized in Table~\ref{tab:class_bounds}.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Kernel-verified class-number upper bounds for the \textsc{BN254} $(6,2)$ tower fields against the $254$-bit prime order $r$ ($\log_2 r \approx 253.8355$), proved directly from Minkowski's ideal-counting sum in \leanid{H3Lean/ClassNumber.lean}.}
+\label{tab:class_bounds}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+\textbf{Field $K$} & \textbf{Degree $n$} & \textbf{Suborder Disc.\ Bound} & \textbf{Rankin Exp.\ $s$} & \textbf{Pure-\texttt{Nat} Kernel Theorem} & \textbf{Margin $\log_2(r / \text{ub})$} \\
+\midrule
+$K_h = \QQ[y]/(h)$ & $6$ & $|\Delta_{K_h}| \le 2^9 \cdot 19^2$ & $s = 2$ & \leanid{bn254\_Kh\_bound\_nat} & $\mathbf{239.65\text{ bits}}$ \\
+$K_f = K_h[x]/(f_{M1})$ & $48$ & $|\Delta_{K_f}| \le 2^{144}\cdot 3^{42}\cdot 19^{16}$ & $s = 2$ & \leanid{bn254\_Kf\_bound\_nat} & $\mathbf{37.40\text{ bits}}$ \\
+$K_g = K_h(\sqrt{s^2\beta})$ & $12$ & $|\Delta_{K_g}| \le 184{,}832^2 \cdot 4^6 \cdot \Norm(\beta)^3$ & $s = 13/12$ & \leanid{bn254\_Kg\_bound\_nat} & $\mathbf{3.94\text{ bits}}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{remark}[Exact Scope of Discharging \texttt{H3-c} vs.\ GSM Evaluation Rank]
+Theorem~\ref{thm:minkowski_rankin} unconditionally eliminates the class-group $r$-torsion premise $\Cl(K_i)[r]_\chi = 0$ from both Botrel's Table~11 (\texttt{H3-c})~\cite{botrel2026} and Sullivan's \texttt{H-SM} condition~\cite{sullivan2026b}. It does \emph{not} discharge Assumption~21 of Al~Aswad, Pierrot, and Thom\'e~\cite{alaswad2026} (full $r$-rank of the concrete $(4,1)$ Galois Schirokauer evaluation matrix modulo $r$), which remains an independent algebraic hypothesis.
+\end{remark}
+
+\subsection{Deterministic \texorpdfstring{$\ZZ[\omega]$}{Z[omega]} Guarded Filtering and Schur-Complement Equivalence}
+\label{sec:filtering_core}
+
+In \leanid{H3Lean/FilteringCore.lean}, we formalize the operational dynamics of Botrel's Algorithm~3~\cite{botrel2026} (\S6.2) and CurveSmash's \texttt{verify\_live\_filtsim\_z6} over the Eisenstein integer ring $\ZZ[\omega] = \ZZ[\omega]/(\omega^2-\omega+1)$ (whose six units $\pm 1, \pm\omega, \pm(1-\omega)$ encode the cyclic order-$6$ $\tau$-orbit coefficients). The ring homomorphism $\varphi_\chi : \ZZ[\omega] \to \ZZ/r\ZZ$ sending $a + b\omega \mapsto (a + b\chi)\bmod r$ maps $\ZZ[\omega]^\times$ into $(\ZZ/r\ZZ)^\times$ (\leanid{ZOmega.phiChi\_mul}, \leanid{ZOmega.phiChi\_unit\_inv}, \leanid{ZOmega.bn254\_chi\_eisenstein\_hom}).
+
+A filtering state $s \in \leanid{FiltState}$ tracks the active sparse matrix over $\ZZ[\omega]$, alive row and column sets, and a LIFO reconstruction stack of eliminated pivot rows. Three guarded transitions model Algorithm~3:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item \leanid{SafePeel}: eliminates a column $c$ of degree~$1$ whose sole incident row $i$ has unit entry $u \in \ZZ[\omega]^\times$, provided no other active column in row~$i$ has degree~$1$ (guaranteeing zero column loss);
+  \item \leanid{GuardedMerge}: eliminates a column $c$ of degree~$2$ with unit pivot $u_1 \in \ZZ[\omega]^\times$ in row~$i_1$ by subtracting $u_2 u_1^{-1}$ times row~$i_1$ from row~$i_2$, preserving unit pivots and avoiding column loss;
+  \item \leanid{ExcessTrim}: deletes a surplus row $i$ whose columns all have degree $\ge 2$.
+\end{enumerate}
+
+\begin{theorem}[Dynamic Guarded Filtering Pipeline and Multi-Step Kernel Bijection]
+\label{thm:filtering_pipeline}
+For every finite trace $s_0 \xrightarrow{\text{steps}} s_f$ of guarded Algorithm~3 transitions over $\ZZ[\omega]$ (\leanid{H3\_filtering\_pipeline\_theorem}, \leanid{trimFree\_trace\_kernel\_bijection}):
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Termination:} $\mathrm{steps} + |s_f.\mathrm{aliveRows}| = |s_0.\mathrm{aliveRows}|$, hence $\mathrm{steps} \le R$.
+  \item \textbf{Zero-column-loss conservation:} If \leanid{ZeroLossInv} holds at $s_0$ (active and stacked columns partition all observed columns with every active column having degree $\ge 1$), then \leanid{ZeroLossInv} holds at $s_f$ (\texttt{n\_lost\_cols = 0}).
+  \item \textbf{Forward kernel soundness \& LIFO back-substitution:} Every $w \in \kerR(s_0)$ restricts to $\kerR(s_f)$, and LIFO back-substitution \leanid{backSub} lifts any $w_{\mathrm{core}} \in \kerR(s_f)$ to a vector agreeing with $w_{\mathrm{core}}$ on all active columns and satisfying every stacked pivot equation modulo $r$.
+  \item \textbf{Exact multi-step kernel bijection (trim-free traces):} If the trace contains only \leanid{SafePeel} and \leanid{GuardedMerge} transitions, then \leanid{backSub} induces an exact bijection $\kerR(s_0) \cong \kerR(s_f)$ satisfying every initially alive row of $s_0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proposition}[Strict Separation of Zero-Column-Loss from Full Rank]
+\label{prop:trim_counterexample}
+In \leanid{excessTrim\_can\_enlarge\_kernel}, over $\ZZ[\omega]$ modulo $r=7$ ($\chi=3$), the three-row matrix
+\[
+  M_0 = \begin{pmatrix} 1 & 1 \\ 1 & 1 \\ 1 & 2 \end{pmatrix}
+\]
+has trivial kernel $\ker_{\ZZ/7\ZZ}(M_0) = \{0\}$, yet deleting Row~$2$ is a legal \leanid{ExcessTrim} step (every column retains degree $2 \ge 1$, preserving \leanid{ZeroLossInv}) whose residual matrix has nontrivial kernel $\langle (1, 6)^T \rangle$.
+\end{proposition}
+
+\begin{theorem}[Stall Characterization and Topological Schur-Complement Equivalence]
+\label{thm:schur}
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item \leanid{SafePeel} stalls if and only if every degree-$1$ active column shares its incident row either with a non-unit entry or with another degree-$1$ column (\leanid{safePeel\_stall\_iff}), realized explicitly by a $2\times 2$ unit-entry stall witness (\leanid{multiSingleton\_stall\_witness}).
+  \item Ordering eliminated pivot columns by elimination timestamp produces a block-triangular factorization $\begin{pmatrix} L_{\mathrm{rec}} & B_{\mathrm{rec}} \\ E_{\mathrm{live}} & M_{\mathrm{live}} \end{pmatrix}$ with unit-diagonal lower-triangular $L_{\mathrm{rec}}$ (\leanid{TopoTriangular}). Its Schur complement $M_{\mathrm{prod}} = M_{\mathrm{live}} - E_{\mathrm{live}} L_{\mathrm{rec}}^{-1} B_{\mathrm{rec}}$ satisfies
+  \[
+    \kerR\!\begin{pmatrix} L_{\mathrm{rec}} & B_{\mathrm{rec}} \\ E_{\mathrm{live}} & M_{\mathrm{live}} \end{pmatrix} \;\cong\; \kerR(M_{\mathrm{prod}}), \qquad
+    \kerR(\cdot) = \{0\} \iff \kerR(M_{\mathrm{prod}}) = \{0\}
+  \]
+  (\leanid{schur\_complement\_kernel\_bijection}, \leanid{schur\_complement\_trivial\_kernel\_iff}), supplying the exact operational bridge upstream of Botrel's static SGE Theorem~12~\cite{botrel2026}.
+\end{enumerate}
+\end{theorem}
+
+%==============================================================================
+\section{2-Core Percolation Operator, Monotonic Truncation Bias, and Formal Refutations}
+\label{sec:percolation}
+%==============================================================================
+
+While Section~\ref{sec:algebra_filtering} certifies the algebraic and deterministic integrity of guarded filtering, actual STNFS parameter sets must avoid 2-core collapse at full cryptographic scale. In CurveSmash's \texttt{model\_bn254\_v6.py} lineage, the official verifier \texttt{audit\_bn\_cm.py} checks filtering viability through the analytic gate
+\begin{equation}
+  \texttt{peel\_ok} \;:\equiv\; \bigl(\neg\,\texttt{stalls}\bigr) \;\wedge\; \bigl(\exccrit < \exc\bigr),
+  \label{eq:peel_ok}
+\end{equation}
+computed exclusively by the Molloy--Cooper~\cite{cooper2004,molloy2005} 2-core density-evolution function \texttt{EI} (earlier named \texttt{\_peel\_fixed\_point} and \texttt{DZ}).
+
+\subsection{The Discrete Density-Evolution Operator Over an Abstract \texttt{ExpField}}
+\label{sec:ei_operator}
+
+To formalize 2-core percolation with zero Mathlib dependence, we extend our linearly ordered field class \leanid{LinOrdField} by three exponential axioms (\leanid{ExpField}): $\exp(0)=1$, $\exp(x+y)=\exp(x)\exp(y)$, and $\forall t,\; 1+t \le \exp(t)$. From these three axioms alone, Lean proves rational power sandwiching $\bigl(1 - x/N\bigr)^N \le \exp(-x) \le \bigl(1 + x/N\bigr)^{-N}$ (\leanid{exp\_neg\_ge\_pow}, \leanid{exp\_neg\_le\_inv\_pow}), $\frac{F-I}{F} \le \ln(F/I) \le \frac{F-I}{I}$ (\leanid{log\_bounds\_of\_exp}), and $0.691 < \ln 2 < 0.696$ (\leanid{ln2\_bracket}).
+
+For smoothness bounds $(l_f, l_g)$ (e.g.\ $63.5$ in \texttt{v86}/\texttt{v109}, $66.0$ in \texttt{v112}), let $O = \log_2 U'(l_f, l_g)$ be the log-pool size of $C_6$-orbit primes. Partitioning $[30.0, l_f]$ and $[30.0, l_g]$ into $0.1$-bit intervals $[I_S, F_S] = [30.0 + 0.1S,\, 30.1 + 0.1S]$ yields $N_{\mathrm{bins}} = 10(l_f-30) + 10(l_g-30)$ bins ($670$ in \texttt{v86}/\texttt{v109}, $720$ in \texttt{v112}), each parameterized by a pair $(a_i, b_i)$ with
+\begin{equation}
+  a_i = 2^{O - F_i}\cdot 6\cdot J_i, \qquad b_i = J_i \ln\!\left(\frac{F_i}{I_i}\right),
+  \label{eq:bin_def}
+\end{equation}
+where $J_i = \kappa_\rho(n_s / F_i) = \rho(n_s/F_i - 1)/\rho(n_s/F_i) \ge 1$ is Dickman's local prime-inclusion ratio at effective norm $n_s \in \{n_f, n_g\}$. Given excess $\exc > 0$ and peeling probability $h \in [0, 1]$, the density-evolution operator $G_E(\exc, h)$ and surviving-column surplus functional are
+\begin{align}
+  B_E(\exc, h) &= \sum_{(a_i, b_i)\in E} b_i \exp\!\bigl(-a_i\,\exc\,(1 - h)\bigr), \qquad
+  G_E(\exc, h) = 1 - \exp\!\bigl(-B_E(\exc, h)\bigr), \label{eq:G_op}\\
+  K_E(\exc, h) &= \sum_{(a_i, b_i)\in E} \frac{b_i}{a_i}\Bigl(1 - \bigl(1 + a_i\,\exc\,(1-h)\bigr)\exp\!\bigl(-a_i\,\exc\,(1-h)\bigr)\Bigr), \label{eq:K_op}\\
+  \surp(E, \exc, h) &= \exc\,(1 - h) - K_E(\exc, h). \label{eq:surplus}
+\end{align}
+The fixed point $h^*$ is computed by Picard iteration $h_0 = 0$, $h_{n+1} = G_E(\exc, h_n)$ (monotonicity ensures $h_n \uparrow h^*$ from $0$ and $h_n \downarrow$ from $1$, while \texttt{EI} iterates $200$ steps from $h_0 = 0.9999$ or $0.5$); the stall criterion is $\surp(E, \exc, h^*) \le 10\cdot\texcrel$, and $\exccrit$ is the bisected threshold where $\surp$ crosses $10\cdot\texcrel$.
+
+\subsection{The Initial-Degree Cutoff Bug and General Monotonicity}
+\label{sec:truncation_bias}
+
+In \texttt{model\_bn254\_v6.py} (line~806 in \texttt{v112}; line~966 in \texttt{v109}/\texttt{v86}), the implementation of \eqref{eq:G_op} computes \texttt{C = a\_i * exc} and guards the exponential term with \texttt{if C < 1e2}, contradicting line~816 (976 in \texttt{v109}) ten lines below inside $K_E$, which correctly guards the surviving exponent \texttt{C * (1 - h) < 1e2}.
+
+Why is this two-character omission catastrophic? Near a sparse 2-core ($1-h \in [10^{-4}, 10^{-3}]$), every middle-band prime in $[42, 53]$~bits has huge \emph{initial} degree $C_i = a_i\,\exc \in [10^2, 4\times 10^4]$ (so \texttt{C < 1e2} silently drops it), yet $O(1)$ \emph{surviving} 2-core degree $C_i(1-h) \in [0.01, 5]$, where $\exp(-C_i(1-h))$ reaches $0.86$--$0.99$.
+
+\begin{theorem}[Monotonic Truncation Bias and Excess Antitonicity]
+\label{thm:truncation_bias}
+Over any \leanid{ExpField} $R$ and any nonnegative bin list $E$ ($\forall (a,b)\in E,\, a\ge 0 \wedge b\ge 0$), for every predicate $\mathrm{keep}: \mathrm{Bin}\,R \to \mathrm{Bool}$, every $\exc_1 \le \exc_2$ with $\exc_1 \ge 0$, and every Picard iterate $n \in \mathbb{N}$ starting from $h_0=1$ (upper peeling iterates \leanid{peelIter}):
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Truncation bias (\leanid{truncation\_bias\_theorem}):} Dropping any subset of bins lowers $G$ pointwise, lowers every peeling iterate $\leanid{peelIter}(E.\mathrm{filter}\,\mathrm{keep}, \exc, n) \le \leanid{peelIter}(E, \exc, n)$, and therefore monotonically \emph{inflates} the apparent survival probability $1 - h_n$.
+  \item \textbf{Excess antitonicity (\leanid{peelIter\_antitone\_exc}):} Lowering $\exc$ monotonically raises every iterate: $\leanid{peelIter}(E, \exc_2, n) \le \leanid{peelIter}(E, \exc_1, n)$.
+  \item \textbf{Floor extension (\leanid{append\_bins\_peelIter\_mono}):} Appending additional nonnegative bins (such as extending the bin floor from $30$~bits down to $20$~bits) monotonically raises every iterate: $\leanid{peelIter}(E, \exc, n) \le \leanid{peelIter}(E \mathbin{++} E_{\mathrm{extra}}, \exc, n)$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Quadrature Direction Theorem and Factorized Comparison Against Midpoint \texttt{EK()}}
+\label{sec:quadrature_dominance}
+
+In his independent Paper~II analysis~\cite{sullivan2026b}, Sullivan replaced CurveSmash's \texttt{EI} with an unbiased midpoint integrator \texttt{EK()} starting at $20$~bits, reporting that the legacy-to-midpoint 2-core coverage gap on \texttt{v85-6g} jumps by $12.2\times$ ($35.90\times \to 437.60\times$). This raised an essential methodological question: \emph{how much of that $12.2\times$ collapse comes from replacing right-endpoint quadrature with midpoint quadrature, how much from extending the lower floor from $30$ to $20$~bits, and how much from fixing the \texttt{C < 100} cutoff?}
+
+We settle this question completely by proving a general quadrature dominance theorem in Lean~4 and verifying its premises across all $2{,}060$ bins of \texttt{v85}/\texttt{v86}, \texttt{v109}, and \texttt{v112}.
+
+\begin{definition}[Pairwise Bin Dominance]
+Two equal-length bin lists $E_{\mathrm{lo}}, E_{\mathrm{hi}}$ satisfy $\leanid{BinsDom}(E_{\mathrm{lo}}, E_{\mathrm{hi}})$ if at every bin index $i$,
+\[
+  0 \le a_{\mathrm{hi},i} \le a_{\mathrm{lo},i} \qquad\text{and}\qquad 0 \le b_{\mathrm{lo},i} \le b_{\mathrm{hi},i}.
+\]
+\end{definition}
+
+\begin{theorem}[Quadrature Direction Theorem]
+\label{thm:quadrature_direction}
+Over any \leanid{ExpField} $R$, if $\leanid{BinsDom}(E_{\mathrm{lo}}, E_{\mathrm{hi}})$, then for every $\exc \ge 0$, every $h \le 1$, and every iterate $n \in \mathbb{N}$ (\leanid{B\_op\_le\_of\_binsDom}, \leanid{G\_op\_le\_of\_binsDom}, \leanid{peelIter\_le\_of\_binsDom}):
+\begin{gather*}
+  B_{E_{\mathrm{lo}}}(\exc, h) \le B_{E_{\mathrm{hi}}}(\exc, h), \qquad
+  G_{E_{\mathrm{lo}}}(\exc, h) \le G_{E_{\mathrm{hi}}}(\exc, h), \\
+  \leanid{peelIter}(E_{\mathrm{lo}}, \exc, n) \le \leanid{peelIter}(E_{\mathrm{hi}}, \exc, n).
+\end{gather*}
+Consequently, $1 - h_{\mathrm{hi}}^{(n)} \le 1 - h_{\mathrm{lo}}^{(n)}$ at every iteration.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Since $1-h \ge 0$ and $\exc \ge 0$, $a_{\mathrm{hi},i} \le a_{\mathrm{lo},i}$ implies $-a_{\mathrm{lo},i}\exc(1-h) \le -a_{\mathrm{hi},i}\exc(1-h)$, hence $\exp(-a_{\mathrm{lo},i}\exc(1-h)) \le \exp(-a_{\mathrm{hi},i}\exc(1-h))$. Multiplying by $0 \le b_{\mathrm{lo},i} \le b_{\mathrm{hi},i}$ and summing gives $B_{E_{\mathrm{lo}}} \le B_{E_{\mathrm{hi}}}$; monotonicity of $x \mapsto 1-\exp(-x)$ and induction on $n$ yield the result.
+\end{proof}
+
+Why does Theorem~\ref{thm:quadrature_direction} apply with $E_{\mathrm{lo}} = E_{\mathrm{mid}}$ and $E_{\mathrm{hi}} = E_{\mathrm{right}}$? Across any $0.1$-bit bin $[I_i, F_i]$ with midpoint $M_i = (I_i + F_i)/2 = F_i - 0.05$, the monotone increase of Dickman's $\kappa_\rho(n_s / x)$ in $x$ is outweighed in $a_i \propto 2^{O-x}\kappa_\rho(n_s/x)$ by the factor $2^{-0.05} \approx 0.9659$, whereas in $b_i = \kappa_\rho(n_s/x)\ln(F_i/I_i)$ only $\kappa_\rho$ varies. Exact 60-digit \texttt{Decimal} inspection across all $2{,}060$ bins (\path{scripts/reproduce_paper_tables.py}) verifies \textbf{zero violations}:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \texttt{v85}/\texttt{v86} ($670$ bins): $0$ violations; $\max_i (a_{\mathrm{right},i}/a_{\mathrm{mid},i}) = 0.968348 < 1$, $\min_i (b_{\mathrm{right},i}/b_{\mathrm{mid},i}) = 1.001931 > 1$.
+  \item \texttt{v109} ($670$ bins): $0$ violations; $\max_i (a_{\mathrm{right},i}/a_{\mathrm{mid},i}) = 0.968348 < 1$, $\min_i (b_{\mathrm{right},i}/b_{\mathrm{mid},i}) = 1.001930 > 1$.
+  \item \texttt{v112} ($720$ bins): $0$ violations; $\max_i (a_{\mathrm{right},i}/a_{\mathrm{mid},i}) = 0.968218 < 1$, $\min_i (b_{\mathrm{right},i}/b_{\mathrm{mid},i}) = 1.001793 > 1$.
+\end{itemize}
+Therefore, \textbf{right-endpoint quadrature is strictly more conservative (lower survival $1-h^*$) than midpoint quadrature}. Table~\ref{tab:factorized} and Figure~\ref{fig:factorized_collapse} isolate all three factors cleanly to $60$-digit precision.
+
+\begin{table}[t]
+\centering
+\caption{Exact $60$-digit \texttt{Decimal} factorized decomposition of the \texttt{EI}/\texttt{EK} fixed point across \texttt{v85}/\texttt{v86}, \texttt{v109}, and \texttt{v112} (generated by \texttt{scripts/reproduce\_paper\_tables.py}). Fixing only the \texttt{C < 100} guard collapses $1-h^*$ by $6.67\times$--$13.69\times$; lowering the floor $30\to 20$~bits changes $1-h^*$ by $<10^{-4}$ relatively; switching to midpoint quadrature \emph{increases} $1-h^*$ by $+8.24\%$ to $+10.06\%$.}
+\label{tab:factorized}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r r r r c@{}}
+\toprule
+\textbf{Submission} & \textbf{Variant} & $h^*$ & $1 - h^*$ & $\surp$ & $\exccrit$ & \textbf{Stalls?} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\texttt{v85-6g} / \texttt{v86}\\$(63.5,63.5)$, $\exc=0.0394$\\$n_f=365.05, n_g=460.18$\\$\text{gate}=2\times 10^{-5}$}}
+  & Buggy upstream (\texttt{C<100}, right-end, $\ge 30$b) & $0.998490$ & $1.5099\times 10^{-3}$ & $2.1596\times 10^{-5}$ & $0.037348$ & No \\
+  & \textbf{Our 2-char \texttt{EI} fix only} (\texttt{C*F<100}) & $\mathbf{0.999887}$ & $\mathbf{1.1255\times 10^{-4}}$ ($13.42\times\downarrow$) & $\mathbf{1.8774\times 10^{-6}}$ & $\mathbf{0.100335}$ & \textbf{Yes} \\
+  & $+$ Lower floor to $20$~bits & $0.999887$ & $1.1255\times 10^{-4}$ ($<10^{-4}$) & $1.8772\times 10^{-6}$ & $0.100335$ & Yes \\
+  & $+$ Midpoint quadrature (Sullivan \texttt{EK}) & $0.999876$ & $1.2388\times 10^{-4}$ ($+10.06\%\uparrow$) & $2.0588\times 10^{-6}$ & $0.096626$ & Yes \\
+  & Sullivan legacy helper$^\dagger$ (\texttt{skip\_c0\_ge\_100}) & $0.998490$ & $1.5099\times 10^{-3}$ & $5.6317\times 10^{-5}$ & $0.099229$ & Yes$^\dagger$ \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\texttt{v109} $(63.5, \exc{=}0.0387)$\\$n_f{=}364.89, n_g{=}460.14$\\$\text{gate}=2\times 10^{-5}$}}
+  & Buggy upstream (\texttt{C<100}, right-end, $\ge 30$b) & $0.998490$ & $1.5101\times 10^{-3}$ & $2.1251\times 10^{-5}$ & $0.037352$ & No \\
+  & \textbf{Our 2-char \texttt{EI} fix only} (\texttt{C*F<100}) & $\mathbf{0.999890}$ & $\mathbf{1.1029\times 10^{-4}}$ ($13.69\times\downarrow$) & $\mathbf{1.8110\times 10^{-6}}$ & $\mathbf{0.100107}$ & \textbf{Yes} \\
+  & $+$ Lower floor to $20$~bits & $0.999890$ & $1.1029\times 10^{-4}$ ($<10^{-4}$) & $1.8109\times 10^{-6}$ & $0.100108$ & Yes \\
+  & $+$ Midpoint quadrature (Sullivan \texttt{EK}) & $0.999879$ & $1.2136\times 10^{-4}$ ($+10.04\%\uparrow$) & $1.9856\times 10^{-6}$ & $0.096408$ & Yes \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{\textbf{\texttt{v112} (\#1)} $(66.0, \exc{=}0.023)$\\$n_f{=}362.30, n_g{=}459.49$\\$\text{gate}=1.5\times 10^{-5}$}}
+  & Buggy upstream (\texttt{C<100}, right-end, $\ge 30$b) & $0.998179$ & $1.8207\times 10^{-3}$ & $1.7452\times 10^{-5}$ & $0.020937$ & No \\
+  & \textbf{Our 2-char \texttt{EI} fix only} (\texttt{C*F<100}) & $\mathbf{0.999727}$ & $\mathbf{2.7316\times 10^{-4}}$ ($6.67\times\downarrow$) & $\mathbf{2.8579\times 10^{-6}}$ & $\mathbf{0.047532}$ & \textbf{Yes} \\
+  & $+$ Lower floor to $20$~bits & $0.999727$ & $2.7316\times 10^{-4}$ ($<10^{-4}$) & $2.8579\times 10^{-6}$ & $0.047532$ & Yes \\
+  & $+$ Midpoint quadrature (Sullivan \texttt{EK}) & $0.999704$ & $2.9566\times 10^{-4}$ ($+8.24\%\uparrow$) & $3.0863\times 10^{-6}$ & $0.045937$ & Yes \\
+\bottomrule
+\multicolumn{7}{@{}p{1.05\textwidth}@{}}{\footnotesize $^\dagger$In Sullivan's helper \texttt{bn254\_peeling\_mirage\_check.py:180}, the legacy diagnostic flag \texttt{skip\_c0\_ge\_100=True} skips \texttt{c\_bin*e\_val >= 100} inside \texttt{surplus\_at()} (\texttt{used\_cols}) as well as $G(h)$ and sets \texttt{texc=3e-5}, producing $\surp=5.63\times 10^{-5}$ and $\exccrit=0.0992$ rather than upstream \texttt{v85-6g}'s true $\surp=2.16\times 10^{-5}$, $\exccrit=0.0373$, \texttt{stalls=False}. Upstream \texttt{model\_bn254\_v6.py} applies the bug only in $G(h)$ (line~966), never in $K_E$ (line~976).}
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1.0cm, y=1.0cm]
+  % Axes: log10 scale for 1 - h*, from 1e-4 (y=0) to 3e-3 (y=3.2)
+  % mapping y = 2.0 * (log10(val) + 4.2)  => 1e-4 -> 0.40, 3e-4 -> 1.35, 1e-3 -> 2.40, 2e-3 -> 3.00
+  \draw[gray!60, thin] (0,0) -- (12.6,0);
+  \draw[gray!60, thin] (0,0) -- (0,3.4);
+  \foreach \y/\lbl in {0.40/$10^{-4}$, 1.35/$3\times 10^{-4}$, 2.40/$10^{-3}$, 3.00/$2\times 10^{-3}$} {
+    \draw[gray!35, dotted] (0,\y) -- (12.6,\y);
+    \node[left, font=\scriptsize, text=gray!70!black] at (-0.10,\y) {\lbl};
+  }
+  \node[rotate=90, above, font=\footnotesize] at (-1.58, 1.7) {2-Core Survival $1 - h^*$ ($\log_{10}$ scale)};
+
+  % Group 1: v85/v86
+  \fill[barbug!85] (0.6,0) rectangle (1.35,2.758);
+  \node[above, font=\tiny, text=barbug] at (0.975,2.77) {$1.51\mathrm{e}{-3}$};
+  \fill[barfix!90] (1.60,0) rectangle (2.35,0.503);
+  \node[above, font=\tiny, text=barfix] at (1.92,0.52) {$1.13\mathrm{e}{-4}$};
+  \fill[barmid!85] (2.60,0) rectangle (3.35,0.586);
+  \node[above, font=\tiny, text=barmid] at (3.03,0.60) {$1.24\mathrm{e}{-4}$};
+  \draw[-{Stealth[scale=0.7]}, barbug, thick] (1.35,2.35) to[bend left=18] node[right, font=\tiny\bfseries, xshift=1pt] {$13.4\times\downarrow$} (1.975,0.96);
+  \node[below, font=\scriptsize\bfseries] at (1.975,-0.12) {\texttt{v85-6g / v86}};
+  \node[below, font=\tiny, text=gray!70!black] at (1.975,-0.42) {$(63.5,\ \exc{=}0.0394)$};
+
+  % Group 2: v109
+  \fill[barbug!85] (4.7,0) rectangle (5.45,2.758);
+  \node[above, font=\tiny, text=barbug] at (5.075,2.77) {$1.51\mathrm{e}{-3}$};
+  \fill[barfix!90] (5.70,0) rectangle (6.45,0.485);
+  \node[above, font=\tiny, text=barfix] at (6.02,0.50) {$1.10\mathrm{e}{-4}$};
+  \fill[barmid!85] (6.70,0) rectangle (7.45,0.568);
+  \node[above, font=\tiny, text=barmid] at (7.13,0.59) {$1.21\mathrm{e}{-4}$};
+  \draw[-{Stealth[scale=0.7]}, barbug, thick] (5.45,2.35) to[bend left=18] node[right, font=\tiny\bfseries, xshift=1pt] {$13.7\times\downarrow$} (6.075,0.94);
+  \node[below, font=\scriptsize\bfseries] at (6.075,-0.12) {\texttt{v109}};
+  \node[below, font=\tiny, text=gray!70!black] at (6.075,-0.42) {$(63.5,\ \exc{=}0.0387)$};
+
+  % Group 3: v112
+  \fill[barbug!85] (8.8,0) rectangle (9.55,2.920);
+  \node[above, font=\tiny, text=barbug] at (9.175,2.93) {$1.82\mathrm{e}{-3}$};
+  \fill[barfix!90] (9.80,0) rectangle (10.55,1.273);
+  \node[above, font=\tiny, text=barfix] at (10.12,1.29) {$2.73\mathrm{e}{-4}$};
+  \fill[barmid!85] (10.80,0) rectangle (11.55,1.342);
+  \node[above, font=\tiny, text=barmid] at (11.23,1.36) {$2.96\mathrm{e}{-4}$};
+  \draw[-{Stealth[scale=0.7]}, barbug, thick] (9.55,2.50) to[bend left=18] node[right, font=\tiny\bfseries, xshift=1pt] {$6.67\times\downarrow$} (10.175,1.72);
+  \node[below, font=\scriptsize\bfseries] at (10.175,-0.12) {\texttt{v112} (\#1 Leader)};
+  \node[below, font=\tiny, text=gray!70!black] at (10.175,-0.42) {$(66.0,\ \exc{=}0.0230)$};
+
+  % Legend (generous spacing, zero overlap)
+  \fill[barbug!85] (0.2,3.58) rectangle (0.5,3.78);
+  \node[right, font=\scriptsize] at (0.56,3.68) {Buggy \texttt{C<100} (upstream)};
+  \fill[barfix!90] (4.55,3.58) rectangle (4.85,3.78);
+  \node[right, font=\scriptsize] at (4.91,3.68) {2-char \texttt{C*F<100} fix (ours)};
+  \fill[barmid!85] (9.15,3.58) rectangle (9.45,3.78);
+  \node[right, font=\scriptsize] at (9.51,3.68) {Midpoint \texttt{EK} ($+8$--$10\%\uparrow$)};
+\end{tikzpicture}%
+}
+\caption{Factorized 2-core survival $1-h^*$ ($\log_{10}$ scale) across \texttt{v85-6g}/\texttt{v86}, \texttt{v109}, and \texttt{v112}. Removing the initial-degree \texttt{C < 100} cutoff produces the entire $6.67\times$--$13.69\times$ collapse; switching from right-endpoint to midpoint quadrature monotonically relaxes $1-h^*$ upward in agreement with Theorem~\ref{thm:quadrature_direction}.}
+\label{fig:factorized_collapse}
+\end{figure}
+
+\subsection{Machine-Checked Exact \texorpdfstring{$670$-Bin}{670-Bin} (\texttt{v86}/\texttt{v109}) and \texorpdfstring{$720$-Bin}{720-Bin} (\texttt{v112}) Refutations}
+\label{sec:exact_lean_refutations}
+
+Beyond monotonicity, our Lean~4 library formally refutes the buggy \texttt{EI} gate on the \emph{exact} uncoarsened bin tables of \texttt{v86}/\texttt{v109} ($670$~bins) and the \#1 leader \texttt{v112} ($720$~bins), taking \textbf{zero dominance hypotheses and zero $\sum b_i$ hypotheses}. Every coarse-band dominance check, multi-step peeling barrier staircase, low-bit bin drop, and kept-bin $\sum b_i$ upper bound is proved purely inside the Lean kernel via \texttt{decide}.
+
+\begin{theorem}[Exact $670$-Bin \texttt{v86}/\texttt{v109} Formal Refutation]
+\label{thm:lean_670}
+In \leanid{H3Lean/PercolationAudit.lean} (\leanid{bn254\_exact\_670bin\_EI\_audit\_band}, instantiated at \texttt{v86} and \texttt{v109} via \leanid{bn254\_v86\_exact\_670bin\_EI\_audit} and \leanid{bn254\_v109\_exact\_670bin\_EI\_audit}), let $R$ be any \leanid{ExpField} with $\exp(\ln 2)=2$, $O \in [56.4889, 56.4890]$, $\exp(\mathrm{lnF}_S) = \frac{301+S}{300+S}$, monotone $k_f, k_g \ge 1$ bracketed on the $41$-point half-bit grid over $[43.5, 63.5]$, and $\mathrm{keep}(x)=\mathrm{true} \implies x.a\cdot\exc < 100$. Constructing the exact $670$-bin table $E_{\mathrm{exact}}$ and its filtered subtable $E_{\mathrm{bug}} = E_{\mathrm{exact}}.\mathrm{filter}\,\mathrm{keep}$, for \emph{every} $\exc \in [0.0387, 0.0394]$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item Every true iterate and every fixed point $h_{\mathrm{true}} \in [0,1]$ of $G_{E_{\mathrm{exact}}}$ satisfies
+  \[
+    h_{\mathrm{true}} \ge \frac{1999}{2000} \qquad\text{and}\qquad \surp(E_{\mathrm{exact}}, \exc, h_{\mathrm{true}}) < 10\cdot\texcrel = 2\times 10^{-5};
+  \]
+  \item Every buggy iterate ($n \ge 1$) and every fixed point $h_{\mathrm{bug}} \in [0,1]$ of $G_{E_{\mathrm{bug}}}$ satisfies
+  \[
+    h_{\mathrm{bug}} < \frac{999}{1000} \qquad\text{and}\qquad 2\,(1 - h_{\mathrm{true}}) < 1 - h_{\mathrm{bug}}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Extending this methodology to the \#1 leader \texttt{v112} ($l_f=l_g=66.0$, $\exc=0.023$, $\texcrel=1.5\times 10^{-6}$, $O = 58.931954\ldots \in [58.9319, 58.9320]$) requires finer resolution because a $0.5$-bit band staircase plateaus at $d=1{,}288 < 1{,}600$. We partition $[46.0, 66.0]$ into $100$ two-bin ($0.2$-bit) bands ($200$ split $f/g$ coarse bins) backed by a $101$-point Dickman grid and a $9$-step staircase using exact $256$-th powers (\leanid{pow256Nat}), reaching $d=2{,}000$ where $\surp \le \exc/2{,}000 = 1.15\times 10^{-5} < 1.5\times 10^{-5}$.
+
+\begin{theorem}[Exact $720$-Bin \textup{\texttt{v112}} Formal Refutation]
+\label{thm:lean_720}
+In \path{H3Lean/V112AuditAndBridges.lean} (\leanid{bn254\_v112\_exact\_720bin\_EI\_audit}), over any \leanid{ExpField} $R$ with $O \in [58.9319, 58.9320]$, $\exp(\mathrm{lnF}_S)=\frac{301+S}{300+S}$ ($S<360$), monotone $k_f,k_g \ge 1$ bracketed on the $101$-point $0.2$-bit grid over $[46.0, 66.0]$, and $\mathrm{keep}(x)=\mathrm{true} \implies x.a\cdot\frac{23}{1000} < 100$, let $E_{\mathrm{exact}}$ be the exact $720$-bin table of \texttt{v112} and $E_{\mathrm{bug}} = E_{\mathrm{exact}}.\mathrm{filter}\,\mathrm{keep}$. Then:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item Every true iterate and every fixed point $h_{\mathrm{true}} \in [0,1]$ satisfies $h_{\mathrm{true}} \ge \frac{1999}{2000}$ and $\surp(E_{\mathrm{exact}}, \frac{23}{1000}, h_{\mathrm{true}}) < 10\cdot\texcrel = \frac{3}{200{,}000}$ (certified via \leanid{ep200\_dominance\_v112\_cert} and \leanid{ep200\_staircase\_v112\_cert});
+  \item All $226$ low $f$-bins and $228$ low $g$-bins are dropped by $\mathrm{keep}$ (\leanid{dropped\_bins\_v112\_cert}), the kept bins satisfy $\sum b_i \le 6.55$ (\leanid{kept\_bins\_sumB\_v112\_cert}), and every buggy iterate ($n\ge 1$) and fixed point $h_{\mathrm{bug}} \in [0,1]$ satisfies $h_{\mathrm{bug}} < \frac{999}{1000}$ and $2\,(1 - h_{\mathrm{true}}) < 1 - h_{\mathrm{bug}}$ (\leanid{buggy\_655\_cert}).
+\end{enumerate}
+\end{theorem}
+
+\subsection{The Simulator \texttt{AW = 0.8} Blind Spot and Finite-Ladder Non-Identifiability}
+\label{sec:aw_nonident}
+
+Why did CurveSmash's own stochastic filtering simulator (\texttt{verify\_live\_filtsim\_z6} in \texttt{verify\_bn254\_v6.py}) fail to catch the \texttt{EI} bug? Inspection reveals two compounding artifacts: (i)~the simulator never feeds \texttt{peel\_ok} and hardcodes legacy \texttt{v69} defaults ($l_f=l_g=64.0, \exc=0.105$), and (ii)~it hardcodes \texttt{t\_dense = AW = 0.8} ($52.80$~bits on \texttt{v112}, $50.80$~bits on \texttt{v109}), freezing the exact middle-prime band $[41, 52.8]$~bits into a static unpeeled weight \texttt{w\_mid}.
+
+Sweeping \texttt{AW} inside \texttt{v112}'s full stochastic peel+merge engine at \texttt{v112} parameters ($\log_2 U = 22$, $6$~seeds \texttt{945..950}, \texttt{texc=6}) collapses the surviving core from $6/6$ passing (\texttt{surplus = 6.00}) at \texttt{AW = 0.80} to $5/6$ at \texttt{AW = 0.75} and $\mathbf{0/6}$ (\texttt{surplus = 0.00}) for all $\texttt{AW} \le 0.70$. A five-seed sensitivity probe on \texttt{v109} ($\log_2 U = 20$) similarly shows a $7.52\times$ collapse at buggy $\exc=0.0387$ (\texttt{AW}: $0.80 \to 0.65$), whereas the repaired \texttt{B1}/\texttt{B2} regimes shift by $\le 0.04\%$ between \texttt{AW = 0.70} and $0.65$. Even if this explanatory simulator probe is discarded entirely, the analytic \texttt{peel\_ok} refutations of Theorems~\ref{thm:lean_670} and~\ref{thm:lean_720} stand intact.
+
+More fundamentally, CurveSmash empirical ladders stop at $U' = 2^{28}$---roughly $28.5$--$29$ doublings below full cryptographic scale ($U' \approx 2^{56.5}$--$2^{59.2}$). We formalize this structural obstruction in Lean~4:
+
+\begin{theorem}[Finite-Ladder Non-Identifiability and Extrapolation Gap]
+\label{thm:non_identifiable}
+In \path{H3Lean/PercolationAudit.lean} (\leanid{finite\_ladder\_non\_identifiable}, \leanid{monotone\_ladder\_extrapolation\_gap}):
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item For any predicate $P : \mathbb{N} \to \mathrm{Prop}$ holding at every finite scale $k \le K_0$ ($K_0 = 28$) and any target scale $K_{\mathrm{full}} > K_0$ ($K_{\mathrm{full}} = 56$), there exist two scale-indexed predicates agreeing identically on all $k \le K_0$, one holding and one failing at $K_{\mathrm{full}}$.
+  \item For any strictly monotone cap sequence satisfied on all $k \le K_0$ and any arbitrarily large blow-up target $M$, there exists a scale-indexed sequence matching the observed ladder on $k \le K_0$ whose value exceeds $M$ at $K_{\mathrm{full}}$.
+\end{enumerate}
+\end{theorem}
+
+%==============================================================================
+\section{172-Submission Forensic Audit, Model-Internal Recalculations, and Automated Detection}
+\label{sec:census}
+%==============================================================================
+
+\subsection{Complete Census and Four-Phase Provenance Across \texttt{bn254-gt-dlp}}
+\label{sec:provenance}
+
+We audited all $172$ AI-validated submissions on the frozen CurveSmash \texttt{bn254-gt-dlp} leaderboard (\texttt{2026-12-08T07:27:15Z}, live-rechecked unchanged at \texttt{10:17:20Z}; machine-readable ledger in \texttt{data/ai-validated-leaderboard-audit.json}).
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Exact origin:} Introduced on \texttt{2026-11-20 12:16:54Z} by \texttt{gbotrel} in \path{bn254-c6-v6z-noband3} (commit \texttt{a6c008c3e78f}, rank~\#57, $87.7841$~bits, \leanid{\_peel\_fixed\_point:856}: \texttt{if lam < 100.0: tot += wt * exp(-lam * omh)}), four hours after migrating off the bug-free \texttt{model16.py} codebase (\path{stnfs-bn16-w2}).
+  \item \textbf{100\% post-migration STNFS inheritance:} Minified (\texttt{\_peel\_fixed\_point} $\to$ \texttt{DZ} $\to$ \texttt{EI}) and copied verbatim into \textbf{$50/51$ ($98.0\%$) of all subsequent AI-validated submissions---and $50/50$ ($100\%$) of all post-Nov-20 STNFS submissions} (\texttt{gbotrel} $32$, \texttt{soispoke} $16$, \texttt{aburan28} $1$, \texttt{grittygrease} $1$; only \#172 Pollard-rho is exempt), including \textbf{all Top~48 leaderboard entries} ($75.46$--$86.62$~bits) plus \#56--\#57.
+  \item \textbf{Exact partition of all $172$ submissions:} $50$ carry the cutoff bug ($18$ fail \texttt{peel\_ok} outright, $24$ pass \texttt{peel\_ok} but fail downstream ledger checks \texttt{rows\_ok}/\texttt{claim\_ok}, and $8$ remain dormant with $+0.0000$~b delta); $122$ do not carry this bug ($96$ pre-\texttt{EI} \texttt{model16} STNFS submissions and $26$ Pollard/Frobenius rho entries).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Four-phase historical progression of the \texttt{EI} initial-degree cutoff bug across all $50$ affected \texttt{bn254-gt-dlp} submissions (full $50$-entry listing in Appendix~\ref{app:census50}).}
+\label{tab:four_phases}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.3cm} c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Phase} & \textbf{Dates \& Versions} & \textbf{Count (Authors)} & \textbf{Excess $\exc$} & \textbf{Observable Impact After 2-Char Guard Fix} \\
+\midrule
+1.\ Dormant & Nov 20--21 (\texttt{v6z}--\texttt{v18}, $87.78\!\to\!85.45$) & $8$ (\texttt{gbotrel} 8) & $0.82$ & $+0.0000$~b ($h^*\approx 0.48$, $\exp(-52)\approx 10^{-23}$); bug invisible at introduction. \\
+2.\ Micro-drift & Nov 21--Dec 1 (\texttt{v20}--\texttt{v53c}, $84.84\!\to\!81.64$) & $19$ (\texttt{gbotrel} 17, \texttt{soispoke} 2) & $0.76\!\to\!0.72$ & \texttt{peel\_ok} passes; $+4\times 10^{-8}$ to $+1.1\times 10^{-6}$~b mismatch fails downstream \texttt{rows\_ok}/\texttt{claim\_ok}. \\
+3.\ Gate breach & Dec 2--4 (\texttt{v54}--\texttt{v70d}, $81.34\!\to\!77.65$) & $16$ (\texttt{gbotrel} 7, \texttt{soispoke} 9) & $0.58\!\to\!0.105$ & $11$ fail \texttt{peel\_ok} (\texttt{v55} $+0.029$~b, \texttt{v60} $+0.179$~b, \texttt{v62}/\texttt{v63} $+1.02$--$1.16$~b); $5$ drift $+0.0025$--$0.0698$~b. \\
+4.\ Phantom cliff & Dec 5--8 (\texttt{v76d}--\texttt{v112}, \textbf{Top 7}, $76.26\!\to\!75.46$) & $7$ (\texttt{soispoke} 5, \texttt{aburan28} 1, \texttt{grittygrease} 1) & $0.0394\!\to\!0.023$ & $\exc$ driven deep into fake supercritical zone; restoring \texttt{peel\_ok} adds $\mathbf{+1.24}$ to $\mathbf{+2.07}$~b ($2.37\times$--$4.21\times$ work)---$25\%$--$41\%$ of the apparent $5.03$-b Dec 2--8 drop. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{remark}[Botrel \texttt{v60} Threshold Nuance and Public Review Precedents]
+In Botrel's Dec~2 \texttt{bn254-c6-v60-gt} (\texttt{bc6493238d16}, $l_f=l_g=64$, $\exc=0.283$), the \texttt{C < 100} guard sits inside \texttt{DZ}. Evaluated against \texttt{v86}'s looser $\texcrel=2\times 10^{-6}$, $(64,64,0.283)$ remains supercritical; however, under \texttt{v60}'s own stricter $\texcrel=4.8\times 10^{-5}$ ($\text{gate}=4.8\times 10^{-4}$), fixing \texttt{DZ} drops $\surp$ from $7.037\times 10^{-4}$ to $3.786\times 10^{-4} \le 4.8\times 10^{-4}$ ($\exccrit = 0.3009 > 0.283$), failing \texttt{peel\_ok} and requiring a modest $+0.1791$-bit adjustment ($79.7812 \to 79.9603$). Both bug mechanisms also have public \texttt{yukon-autoresearch[bot]} review precedents on separate CurveSmash PRs (PR~\#6195 for \texttt{EI}; PRs~\#5387, \#5700, \#5707, \#5889, \#6138, \#6270 for passive \texttt{w\_mid}).
+\end{remark}
+
+\subsection{Self-Consistent Model-Internal Recalculations and Single-Emitter \texorpdfstring{$2^{64}$~B}{2\^{}64 B} RAM Ceilings}
+\label{sec:recalc}
+
+Restoring \texttt{peel\_ok} inside each submission's patched \texttt{model\_bn254\_v6.py} triggers a pronounced \emph{second-order feedback loop}: raising $\exc$ increases the required smooth relations and 12D sieve volume $\log_2 V$, enlarging average norms $(n_f, n_g)$, which raises Dickman's $\kappa_\rho$ across the middle-prime band and pushes $\exccrit$ further upward. On \texttt{v112} at fixed $(66.0, 66.0)$, $\exccrit$ jumps from $0.047532$ (at original norms) to $0.052290$ self-consistently; on \texttt{v109} at fixed $(63.5, 63.5)$, $\exccrit$ climbs from $0.100107$ to $0.114569$.
+
+Table~\ref{tab:recalc_v112_v109} reports the complete recalculated ledgers obtained directly from the \texttt{patch -p1}-patched upstream models (all cross-checked in $60$-digit zero-cutoff \texttt{Decimal}). Crucially, we emphasize a strict epistemic boundary: \textbf{these scores are Stage-3 \texttt{EI}-only model-internal recalculations}, keeping each submission's unchanged Stage-4 descent model (including legacy $h=0.4$ below $54.4$~bits, analyzed in Section~\ref{sec:reconciliation}) and pre-certified finite-scale tables. They measure the exact model-internal cost of Bug~\#1, \emph{not} unconditional lower bounds or turnkey valid submissions.
+
+\begin{table}[t]
+\centering
+\caption{Model-internal recalculations on the patched upstream \texttt{model\_bn254\_v6.py} for \#1 \texttt{v112} and \#2 \texttt{v109}, showing the self-consistent $\exccrit$ feedback loop and exact single-emitter $2^{64}$~B RAM ceilings ($R_a \le 411.2$ on \texttt{v112}, $R_a \le 413.5$ on \texttt{v109}). All repaired regimes remain Stage-3 \texttt{EI}-only lower bounds (Section~\ref{sec:reconciliation}).}
+\label{tab:recalc_v112_v109}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l c r r c r r r r l@{}}
+\toprule
+\textbf{Model / Regime} & $(l_f, l_g)$ & $\exc$ & $\exccrit$ & \texttt{peel\_ok} & \textbf{Claim (b)} & $\Delta$ \textbf{b} & \textbf{Work$\times$} & $R_a$ & \texttt{audit\_bn\_cm.py} \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Part A: \#1 Leader \texttt{bn254-c6-v112-gt}} (PR~\#6259, $25$ checks, \texttt{stor\_bound} $2^{64}$~B cap breaks $411.2\!\to\!411.5$)} \\
+\midrule
+\texttt{BASE} (buggy \texttt{C<100}) & $66.00/66.00$ & $0.023000$ & $0.020937^*$ & Yes$^*$ & $75.4613$ & $+0.0000$ & $1.00\times$ & $372.59$ & $25/25$ PASS \\
+\texttt{A} (2-char fix only) & $66.00/66.00$ & $0.023000$ & $0.047532$ & \textbf{No} & \emph{invalid} & --- & --- & $372.59$ & \textbf{$24/25$ FAIL (\texttt{peel\_ok})} \\
+\texttt{B1} (fixed $66$, $1.001\times$) & $66.00/66.00$ & $0.052342$ & $0.052290$ & Yes & $\mathbf{76.7778}$ & $+1.3165$ & $2.49\times$ & $412.36^\ddagger$ & $24/25$ (\texttt{manifest\_subbounds}) \\
+\texttt{B2} (fixed $66$, $1.099\times$) & $66.00/66.00$ & $0.058148$ & $0.052933$ & Yes & $76.9704$ & $+1.5091$ & $2.85\times$ & $417.75^\ddagger$ & $24/25$ (\texttt{manifest\_subbounds}) \\
+\textbf{\texttt{D1} ($0.25$-b opt, $R_a\le 410$)} & $\mathbf{66.25/66.25}$ & $\mathbf{0.047633}$ & $0.047585$ & \textbf{Yes} & $\mathbf{76.7039}$ & $\mathbf{+1.2426}$ & $\mathbf{2.37\times}$ & $\mathbf{408.85}$ & $24/25$ (\texttt{manifest\_subbounds}$^\dagger$) \\
+\texttt{D2} ($66.25$, $1.099\times$) & $66.25/66.25$ & $0.052907$ & $0.048162$ & Yes & $76.8907$ & $+1.4294$ & $2.69\times$ & $414.18^\ddagger$ & --- \\
+\texttt{D3} ($66.50$, $1.001\times$) & $66.50/66.50$ & $0.046335$ & $0.046289$ & Yes & $76.7523$ & $+1.2910$ & $2.45\times$ & $408.81$ & --- \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{Part B: \#2 \texttt{bn254-c6-v109-gt}} (PR~\#6232, $44$ checks, \texttt{stor\_bound} $2^{64}$~B cap breaks $413.5\!\to\!414.0$)} \\
+\midrule
+\texttt{BASE} (buggy \texttt{C<100}) & $63.50/63.50$ & $0.038700$ & $0.037352^*$ & Yes$^*$ & $75.5649$ & $+0.0000$ & $1.00\times$ & $388.56$ & $44/44$ PASS \\
+\texttt{A} (2-char fix only) & $63.50/63.50$ & $0.038700$ & $0.100112$ & \textbf{No} & \emph{invalid} & --- & --- & $388.56$ & \textbf{$43/44$ FAIL (\texttt{peel\_ok})} \\
+\texttt{B1} (fixed $63.5$, $1.001\times$) & $63.50/63.50$ & $0.114684$ & $0.114569$ & Yes & $\mathbf{77.6379}$ & $+2.0730$ & $4.21\times$ & $445.98^\ddagger$ & $43/44$ (\texttt{manifest\_subbounds}) \\
+\texttt{B2} (fixed $63.5$, $1.036\times$) & $63.50/63.50$ & $0.119288$ & $0.115132$ & Yes & $77.7191$ & $+2.1542$ & $4.45\times$ & $448.22^\ddagger$ & $43/44$ (\texttt{manifest\_subbounds}) \\
+\texttt{C3} ($0.25$-b 2D opt, $1.001\times$) & $65.00/65.25$ & $0.072760$ & $0.072688$ & Yes & $77.1819$ & $+1.6170$ & $3.07\times$ & $424.99^\ddagger$ & $39/44$ ($63.5$-tables + $R_a$) \\
+\texttt{D1} ($R_a\le 413.5$ cap) & $66.00/67.25$ & $0.048481$ & $0.048432$ & Yes & $77.8965$ & $+2.3316$ & $5.03\times$ & $413.01$ & $38/44$ ($63.5$-tables) \\
+\texttt{D2} (unchanged $R_a\le 410$) & $67.00/67.25$ & $0.045024$ & $0.044979$ & Yes & $78.3921$ & $+2.8272$ & $7.10\times$ & $409.98$ & $37/44$ ($63.5$-tables) \\
+\bottomrule
+\multicolumn{10}{@{}p{1.08\textwidth}@{}}{\footnotesize $^\ddagger$Exceeds \texttt{stor\_bound.py}'s single-emitter $2^{64}$-byte RAM limit (\texttt{emitter\_lt\_2\_64}). $^\dagger$In \texttt{v112} \texttt{D1}, \texttt{manifest\_subbounds\_ok} fails solely on pre-fitted $\exc=0.023$ volume boxes ($\log_2 V\le 87.659$, $R_{b,\mathrm{GA}}\le 497.56$); all $24$ other checks pass.}
+\end{tabular}%
+}
+\end{table}
+
+Sweeping \texttt{R\_A\_MAX} in \texttt{stor\_bound.py} uncovers a sharp secondary hardware constraint: single-emitter RAM hits $2^{64}$~bytes between $R_a = 411.2$ ($\log_2\text{emitter}=63.99989$, OK) and $411.5$ ($64.00408$, FAIL) on \texttt{v112}, and between $413.5$ ($63.99891$, OK) and $414.0$ ($64.00587$, FAIL) on \texttt{v109}---even though \texttt{v109}'s \texttt{audit\_bn\_cm.py:519} permits $R_a \le 415$! Consequently, fixed-$(66,66)$ \texttt{v112} (\texttt{B1}, $R_a=412.36$) and both fixed-$(63.5,63.5)$ and unconstrained 2D-optimal \texttt{v109} (\texttt{B1}/\texttt{C3}, $R_a=425$--$446$) violate the single-emitter RAM cap; only stepping \texttt{v112} to \texttt{D1} $(66.25, 66.25)$ ($76.7039$, strictly beating all $8$ neighboring $0.25$-bit grid points while keeping $R_a=408.85 \le 410$) or \texttt{v109} to $(66.00, 67.25)$ ($77.8965$, $R_a=413.01$) preserves \texttt{emitter\_lt\_2\_64}.
+
+\subsection{Mathematical Specification of the L1/L2/L3 Automated Auditor}
+\label{sec:auditor}
+
+To make leaderboard verification resistant to variable renaming, refactoring, and threshold gaming, we formalize a three-layer decision procedure implemented in \texttt{leaderboard\_audit/} (technical architecture in Appendix~\ref{app:auditor}; $37/37$ unit tests passing):
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Layer~1 (Exact AST isomorphism):} Matches \texttt{model\_bn254\_v6.py::EI} against the pinned buggy AST, the \texttt{C*F<1e2} fix, and the zero-cutoff fix.
+  \item \textbf{Layer~2 (Semantic AST + controlled trace-invariant replay):} Scans all \texttt{*.py} files for any conditional guarding an initial-degree product \texttt{deg < K} around \texttt{exp(-(deg * surv))}, independent of file or symbol names (catching \texttt{\_peel\_fixed\_point}, \texttt{DZ}, \texttt{EI}, and PR~\#6195's \texttt{peel\_EI\_exact}). Controlled replay asserts identical live input tuples $(l_f, l_g, \exc, n_f, n_g)$ before and after patching, preventing false attributions from changed norms or unrelated failures.
+  \item \textbf{Layer~3 (Independent $60$-digit \texttt{Decimal} reference):} Solves \eqref{eq:G_op}--\eqref{eq:surplus} with zero exponential cutoff on the live candidate parameters without importing candidate code, catching obfuscated implementations or silent relaxation of $\texcrel$.
+\end{enumerate}
+The procedure obeys a strict $\{0, 1, 2\}$ exit-code contract: $1$ iff a bug-induced \texttt{peel\_ok} failure or L3 reference gate failure is reproducibly confirmed; $0$ iff a recognized fix matches L3 (or the bug is dormant under the candidate's own gate); $2$ for any fetch, environment, or ambiguity condition (never conflating inconclusive runs with cleared or failed audits).
+
+%==============================================================================
+\section{Stratified Reconciliation with Sullivan's Sub-Critical \texorpdfstring{$0.4$}{0.4} Peeling Mirage}
+\label{sec:reconciliation}
+%==============================================================================
+
+\subsection{Stage-\texorpdfstring{$3\to 4$}{3->4} Interface Audit of Our \texttt{EI}-Only Repair \texttt{D1}}
+\label{sec:d1_vs_0p4}
+
+In Paper~II~\cite{sullivan2026b}, Sullivan demonstrated that the \texttt{v84}/\texttt{v85-6g} lineage hardcoded a constant peeling probability $h = 0.4$ below $54.4$~bits inside Stage-4 individual-logarithm descent (\texttt{descent\_bn254\_v6.py}), implicitly assuming $60\%$ of relations survive into the 2-core when true survival is $1-h^* \sim 10^{-4}$. Inspecting \texttt{v112}'s \texttt{descent\_bn254\_v6.py:294} confirms that the same hardcoded line persists verbatim in the \#1 leader:
+\[
+  G(D) = \begin{cases}
+    1, & \text{if } \texttt{G\_HI\_ONE\_ON} \text{ and } D \ge 544,\\
+    \exp\!\bigl(-M(D)\,(1 - h_{\mathrm{eff}}(D))\bigr), & \text{otherwise, with } h_{\mathrm{eff}}(D) = \begin{cases} h^*, & D \ge 544,\\ 0.4, & D < 544. \end{cases}
+  \end{cases}
+\]
+We must therefore ask honestly: \emph{does repairing Stage-3 \texttt{EI} alone (\texttt{D1}: $l_f=l_g=66.25$, $\exc=0.047633$, $76.7039$~units) resolve the Stage-3$\to$4 descent boundary?}
+
+\textbf{No.} Evaluating \texttt{D1} with $60$-digit zero-cutoff \texttt{Decimal} gives $1 - h^*_{\texttt{D1}} = 7.557805\times 10^{-4}$, $\log_2 U'(66.25, 66.25) = 59.176374$, $\log_2 R_{\mathrm{raw}} = 54.784479$, $\log_2 R_{\mathrm{core}}(\texttt{D1}) = 44.414734$, and $\log_2 U'(54.4) = 47.618007$. Thus, even after repairing \texttt{EI}:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item Legacy $1 - 0.4 = 0.60$ still inflates \texttt{D1}'s 2-core survival by $\mathbf{793.88\times}$;
+  \item \texttt{D1}'s surviving 2-core relations remain $\mathbf{9.21\times}$ ($3.203273$~bits) smaller than the prime pool below $54.4$~bits;
+  \item Across $E \in [52.0, 54.3]$~bits (Table~\ref{tab:d1_profile}), replacing $0.4$ by true $h^*_{\texttt{D1}}$ raises the prime omission probability $G_{\mathrm{true}}(E) = \exp(-M(E)(1-h^*_{\texttt{D1}}))$ from $10^{-99}$--$10^{-22}$ up to $75.25\%$--$93.85\%$, breaking the Stage-4 assumption that primes below $54.4$~bits are virtually guaranteed to survive filtering.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Stage-3$\to$4 prime omission probability $G(E) = \exp(-M(E)(1-h_{\mathrm{eff}}))$ on our \texttt{EI}-repaired \texttt{v112} point \texttt{D1} ($l_f=l_g=66.25$, $\exc=0.047633$, $1-h^*=7.5578\times 10^{-4}$) versus legacy hardcoded $h_{\mathrm{eff}}=0.4$ ($1-0.4=0.60$). Replacing $0.4$ by true $h^*_{\texttt{D1}}$ exposes $75\%$--$94\%$ omission in $[52.0, 54.3]$~bits.}
+\label{tab:d1_profile}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}r r r r r r r@{}}
+\toprule
+$E$ (bits) & $M_f(E)$ & $\lambda_{f,\mathrm{true}}$ & $G_{\mathrm{true},f}(E)$ & $G_{0.4,f}(E)$ & $\lambda_{g,\mathrm{true}}$ & $G_{\mathrm{true},g}(E)$ \\
+\midrule
+$48.0$ & $5{,}107.27$ & $3.8600$ & $0.0211$ & $0$ & $4.8356$ & $0.0079$ \\
+$50.0$ & $1{,}386.24$ & $1.0477$ & $0.3507$ & $0$ & $1.3257$ & $0.2656$ \\
+$52.0$ & $376.17$ & $0.2843$ & $\mathbf{0.7525}$ & $9.52\times 10^{-99}$ & $0.3634$ & $\mathbf{0.6953}$ \\
+$53.0$ & $195.94$ & $0.1481$ & $\mathbf{0.8624}$ & $8.77\times 10^{-52}$ & $0.1902$ & $\mathbf{0.8268}$ \\
+$54.0$ & $102.05$ & $0.0771$ & $\mathbf{0.9258}$ & $2.55\times 10^{-27}$ & $0.0996$ & $\mathbf{0.9052}$ \\
+$54.3$ & $83.91$ & $0.0634$ & $\mathbf{0.9385}$ & $1.36\times 10^{-22}$ & $0.0820$ & $\mathbf{0.9213}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Conversely, inspecting Sullivan's supercritical \texttt{v115\_pi/verify\_bn254\_v6.py:438,458} shows that it still retains \texttt{t\_dense = AW = 0.8} ($52.8$~bits); however, because \texttt{v115} runs deeply supercritical ($\exc = 0.215$, $1-h^* = 8.504\times 10^{-3}$), the $52.8$-bit surviving degrees already satisfy $\lambda_f = 7.634$ ($\exp(-\lambda_f) = 4.84\times 10^{-4}$) and $\lambda_g = 9.499$ ($\exp(-\lambda_g) = 7.50\times 10^{-5}$), confirming that \texttt{AW = 0.8} is non-fatal in \texttt{v115}'s supercritical regime.
+
+\subsection{Tight \texorpdfstring{$1/1000$-Bit}{1/1000-Bit} Unit Bridge and Four-Layer Reconciled Ledger}
+\label{sec:four_layer_ledger}
+
+To compare CurveSmash normalized scores ($C=20{,}000$~\texttt{Ir}/unit, $39\%$ cold-run gate) directly with complete-run scalar AArch64 instructions without floating-point ambiguity, we tighten Sullivan's $1/16$-bit bracket $[15.625, 15.6875]$ (\texttt{FourGateTheorems.lean}) by $62.5\times$ to $1/1000$~bit inside Lean~4 via structurally recursive binary exponentiation (\leanid{fastPowAux}).
+
+\begin{theorem}[Tight Unit Bridge, \texttt{D1}-vs-$0.4$ Gap, and Stratified Ledger Ordering]
+\label{thm:bridges}
+In \leanid{H3Lean/V112AuditAndBridges.lean}, the Lean~4 kernel verifies:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Tight $1/1000$-bit unit bridge (\leanid{curvesmash\_unit\_bridge\_tight}):}
+  \[
+    2^{15{,}646}\cdot 39^{1000} < 2{,}000{,}000^{1000} < 2^{15{,}647}\cdot 39^{1000},
+    \quad\text{i.e.,}\quad 15.646 < \log_2\!\left(\frac{20{,}000}{0.39}\right) < 15.647.
+  \]
+  \item \textbf{\textup{\texttt{D1}}-vs-$0.4$ gap certificate (\leanid{d1\_vs\_hardcoded\_0p4\_gap\_cert}):} $793 \cdot 755{,}780{,}619 < 6\times 10^{11}$ ($>793\times$ survival inflation) and $92^{1000} < 10^{1000}\cdot 2^{3203}$ ($>9.2\times$ 2-core coverage gap).
+  \item \textbf{Strict four-layer ledger monotonicity (\leanid{stratified\_bn254\_ledger\_ordering}):} Under outward-rounded $10^{-4}$-bit arithmetic with bridge $[15.6460, 15.6470]$, Layers~0, 1, 2, and~3 are strictly ordered in both normalized CurveSmash units and complete scalar \texttt{Ir}.
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:four_layer_ledger} and Figure~\ref{fig:stratified_ledger} display the resulting unified four-layer ledger. Note that Sullivan's \texttt{KNAP-6G/9G} transfer of Dvijotham et al.'s Theorem~3.1 progressive early abort~\cite{dvijotham2026,sullivan2026b}---cutting localized bootstrap ECM by $2.43\times$ and trimming total-ledger cost by $-0.0447$~b (\texttt{v85-6g}), $-0.0864$~b (\texttt{v109}), and $-0.1133$~b (\texttt{v115})---is cleanly preserved inside Layer~2.
+
+\begin{table}[t]
+\centering
+\caption{Stratified four-layer \textsc{BN254} STNFS cost ledger reconciling our Stage-3 \texttt{EI}-only lower bounds (Layer~1), Sullivan's zero-$0.4$ supercritical CurveSmash models~\cite{sullivan2026b} (Layer~2), and external physical-memory/published benchmarks~\cite{sullivan2026a,guillevic2021alpha} (Layer~3). Complete \texttt{Ir} adds $+\log_2(20{,}000/0.39) = +15.646166$~b (Theorem~\ref{thm:bridges}).}
+\label{tab:four_layer_ledger}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l c c c >{\raggedright\arraybackslash}p{6.1cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Model / Regime} & \textbf{Norm.\ ($\log_2$)} & \textbf{Complete \texttt{Ir}} & \textbf{RAM / Cap} & \textbf{Audit Status \& Scope} \\
+\midrule
+\multirow{3}{*}{\textbf{0: Buggy}}
+  & \texttt{v112} (\#1 leader, \texttt{soispoke}) & $75.4613$ & $91.1075$ & $2^{64}$~B emit. & \textbf{Invalid}: fails \texttt{peel\_ok} (Thm.~\ref{thm:lean_720}) $+$ legacy $0.4$. \\
+  & \texttt{v109} (\#2, \texttt{soispoke}) & $75.5649$ & $91.2111$ & $2^{64}$~B emit. & \textbf{Invalid}: fails \texttt{peel\_ok} (Thm.~\ref{thm:lean_670}) $+$ legacy $0.4$. \\
+  & \texttt{v85-6g} (\texttt{grittygrease}, \texttt{KNAP-6G}) & $75.8756$ & $91.5218$ & $2^{64}$~B emit. & \textbf{Invalid}: fails \texttt{peel\_ok} (Thm.~\ref{thm:lean_670}) $+$ legacy $0.4$. \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\textbf{1: Stage-3}\\\textbf{\texttt{EI} Fixed}\\\textbf{(Ours)}}}
+  & \texttt{v112} \texttt{D1} ($66.25, \exc{=}0.0476$) & $\mathbf{76.7039}$ & $92.3500$ & $R_a\le 410$ & \texttt{peel\_ok} restored ($+1.24$~b); \textbf{still carries $0.4$ gap} ($793.9\times$). \\
+  & \texttt{v112} \texttt{B1} ($66.00, \exc{=}0.0523$) & $76.7778$ & $92.4240$ & $R_a{=}412.4^\ddagger$ & Fixed-$66$ min repair ($+1.32$~b); exceeds $2^{64}$~B emitter $+$ $0.4$. \\
+  & \texttt{v109} \texttt{B1} ($63.50, \exc{=}0.1147$) & $77.6379$ & $93.2841$ & $R_a{=}446.0^\ddagger$ & Fixed-$63.5$ min repair ($+2.07$~b); exceeds $2^{64}$~B emitter $+$ $0.4$. \\
+\midrule
+\multirow{3}{*}{\shortstack[l]{\textbf{2: Zero-$0.4$}\\\textbf{Supercrit.}\\\textbf{(Sullivan)}}}
+  & Staged \texttt{v115} ($66, \exc{=}0.215$, \texttt{KNAP-9G}) & $\mathbf{79.7990}$ & $\mathbf{95.4451}$ & $2^{96.55}$~B & Active zero-$0.4$ CurveSmash prod.~\cite{sullivan2026b} ($h^*=0.9915$). \\
+  & Diagnostic 1st repair of \texttt{v84} & $79.9055$ & $95.5517$ & Uncapped & Single-step zero-$0.4$ fix~\cite{sullivan2026b} ($+4.03$~b vs.\ \texttt{v85-6g}). \\
+  & Bulk-sync \texttt{v109}/\texttt{v110} ($64, \exc{=}0.50$) & $80.8090$ & $96.4552$ & Uncapped & Conservative zero-$0.4$ + \texttt{KNAP-9G}~\cite{sullivan2026b} ($h^*=0.9327$). \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{\textbf{3: External}\\\textbf{Benchmarks}}}
+  & Paper~I Family~A ($1$~EB physical cap) & --- & $\mathbf{97.87}$ & $2^{53.8}$~B & Physical-memory ARM \texttt{Ir}~\cite{sullivan2026a} ($100.71$~b balanced RC+LA). \\
+  & Guillevic--Singh Table~8~\cite{guillevic2021alpha} & --- & ($2^{102}$ ops) & --- & Distinct poly $t^6+t^5-t^2-t-1$ and operation model. \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=0.82cm, y=0.52cm]
+  % Horizontal bar chart from 90 to 103 complete Ir bits (x = val - 89.5)
+  \draw[gray!60, thin] (0,0) -- (13.8,0);
+  \foreach \v in {90, 92, 94, 96, 98, 100, 102} {
+    \pgfmathsetmacro{\xx}{\v - 89.5}
+    \draw[gray!35, dotted] (\xx,0) -- (\xx,7.9);
+    \node[below, font=\scriptsize, text=gray!70!black] at (\xx,-0.15) {$2^{\v}$};
+  }
+  \node[below, font=\footnotesize] at (6.9,-1.05) {Complete-Run Scalar AArch64 \texttt{Ir} ($\log_2$ scale; CurveSmash norm.\ $+ 15.6462$~b)};
+
+  % Bars (bottom to top)
+  % Layer 0: v112 buggy 91.11 (y=7.0)
+  \fill[barbug!80] (0,6.85) rectangle (1.6075,7.45);
+  \node[left, font=\scriptsize] at (-0.1,7.15) {\textbf{L0:} \texttt{v112} buggy ($75.46$~u)};
+  \node[right, font=\scriptsize\bfseries, text=barbug] at (1.70,7.15) {$91.11$ b (fails \texttt{peel\_ok} + $0.4$)};
+
+  % Layer 1: v112 D1 92.35 (y=5.7)
+  \fill[barfix!85] (0,5.60) rectangle (2.8500,6.20);
+  \node[left, font=\scriptsize] at (-0.1,5.90) {\textbf{L1:} \texttt{v112 D1} ($76.70$~u)};
+  \node[right, font=\scriptsize\bfseries, text=barfix] at (2.95,5.90) {$92.35$ b (\texttt{EI} fixed; $+1.24$ b, retains $0.4$)};
+
+  % Layer 1: v109 B1 93.28 (y=4.45)
+  \fill[barfix!65] (0,4.35) rectangle (3.7841,4.95);
+  \node[left, font=\scriptsize] at (-0.1,4.65) {\textbf{L1:} \texttt{v109 B1} ($77.64$~u)};
+  \node[right, font=\scriptsize, text=barfix] at (3.88,4.65) {$93.28$ b (\texttt{EI} fixed; $+2.07$ b, retains $0.4$)};
+
+  % Layer 2: Sullivan v115 95.45 (y=3.1)
+  \fill[barlayer2!85] (0,3.05) rectangle (5.9451,3.65);
+  \node[left, font=\scriptsize] at (-0.1,3.35) {\textbf{L2:} Sullivan \texttt{v115} ($79.80$~u)};
+  \node[right, font=\scriptsize\bfseries, text=barlayer2] at (6.05,3.35) {$95.45$ b (zero-$0.4$, $2^{96.55}$~B RAM)};
+
+  % Layer 2: Sullivan v109 96.46 (y=1.85)
+  \fill[barlayer2!60] (0,1.80) rectangle (6.9552,2.40);
+  \node[left, font=\scriptsize] at (-0.1,2.10) {\textbf{L2:} Sullivan \texttt{v109} ($80.81$~u)};
+  \node[right, font=\scriptsize, text=barlayer2] at (7.05,2.10) {$96.46$ b (zero-$0.4$ bulk-sync)};
+
+  % Layer 3: Paper I 1 EB 97.87 (y=0.55)
+  \fill[barlayer3!80] (0,0.55) rectangle (8.37,1.15);
+  \node[left, font=\scriptsize] at (-0.1,0.85) {\textbf{L3:} Paper~I $1$~EB cap};
+  \node[right, font=\scriptsize\bfseries, text=barlayer3] at (8.47,0.85) {$97.87$ b ($2^{53.8}$~B RAM; G--S Table~8: $2^{102}$)};
+\end{tikzpicture}%
+}
+\caption{Unified four-layer \textsc{BN254} cost staircase in complete-run scalar AArch64 \texttt{Ir}, showing the exact separation between Stage-3 \texttt{EI} repair (L0$\to$L1, $+1.24$--$2.07$~b), Stage-3$\to$4 $h=0.4$ removal (L1$\to$L2, $+2.2$--$3.1$~b), and physical $1$~EB memory constraints (L2$\to$L3, $+2.4$~b).}
+\label{fig:stratified_ledger}
+\end{figure}
+
+\subsection{Dual Epistemic Boundaries on Filtering Soundness}
+\label{sec:dual_boundaries}
+
+Synthesizing our formal results with Sullivan's companion Lean~4.28.0 module~\cite{sullivan2026b} (\texttt{FourGateTheorems.lean}) clarifies \emph{two orthogonal formal barriers} that any future unconditional \textsc{BN254} STNFS claim must overcome:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Scale-extrapolation obstruction (\leanid{finite\_ladder\_non\_identifiable}, Theorem~\ref{thm:non_identifiable}):} Verifying filtering caps on empirical synthetic ladders up to $U' \le 2^{28}$ leaves full cryptographic scale ($U' \approx 2^{56.5}$--$2^{59.2}$) logically underdetermined without an explicit asymptotic or distributional concentration theorem (such as the rank-$1$ negative covariance and $\ell_2$ stopping-time bounds explored in~\cite{cogentic2026detfactoring,sullivan2026b}).
+  \item \textbf{Core-anchoring obstruction (\texttt{reconstructlog\_star\_counterexample}~\cite{sullivan2026b}):} Even when row surplus is strictly positive, a $1$-anchored star hypergraph with $M \ge 103$ vertices demonstrates that row surplus alone cannot guarantee individual-logarithm reconstruction without sufficient degree-$2$ core connectivity across the middle-prime band.
+\end{enumerate}
+
+%==============================================================================
+\section{Trusted Computing Base, Open Scientific Gaps, and Conclusions}
+\label{sec:tcb_conclusions}
+%==============================================================================
+
+\subsection{Minimal Trusted Computing Base}
+\label{sec:tcb}
+
+Our Lean~4.35.0 suite (\leanid{H3Lean}, $9{,}189$~LOC across five files, zero external dependencies / zero Mathlib) minimizes the Trusted Computing Base to the Lean~4 typechecking kernel and its three standard foundational axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}):
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Zero compiler trust and zero cheating:} Running \texttt{lake env lean scripts/axiom\_audit.lean} across all $100$ headline theorems verifies \textbf{$0$ \texttt{sorryAx}, $0$ \texttt{Lean.ofReduceBool}, $0$ \texttt{Lean.trustCompiler}, and $0$ custom axioms}; $18$ pure kernel certificates depend on \texttt{[]} (zero axioms), and $82$ depend strictly on subsets of the three standard axioms (complete inventory in Appendix~\ref{app:lean_inventory}).
+  \item \textbf{Explicit interface hypotheses (never hidden axioms):} Standard textbook results and high-precision numerical grids are passed explicitly in theorem signatures: (i)~in \leanid{ClassNumber.lean}, Minkowski's ideal-counting theorem, discriminant divisibility $|\Delta_K|\mid\disc(\OO)$, and Dedekind unique ideal factorization~\cite{neukirch1999} (while all suborder closures, Gram determinants, Dedekind $2$-maximality, $254$-bit primality, and Minkowski-to-Rankin derivations are $100\%$ kernel-proved); (ii)~in \leanid{FilteringCore.lean}, \textbf{zero mathematical hypotheses}; (iii)~in \leanid{PercolationAudit.lean} and \leanid{V112AuditAndBridges.lean}, \leanid{ExpField}, $O$ brackets, and Dickman $\kappa_\rho$ grid brackets (independently verified in $60$--$120$-digit \texttt{Decimal} and RK4 ODE integration), with zero dominance or $\sum b_i$ assumptions.
+\end{itemize}
+
+\subsection{Open Scientific Gaps and Conclusions}
+\label{sec:conclusions}
+
+Discharging $\Cl(K)[r]=0$ and formally auditing \texttt{EI} still leaves critical open scientific hypotheses across the full \textsc{BN254} STNFS pipeline: (i)~distributional full-scale filtering (\texttt{H3-a/b}) on genuinely sieved $\OO_h^2$ relations retaining the $[41, 53]$-bit middle-prime band without \texttt{AW = 0.8} freezing; (ii)~full $r$-rank of the concrete $(4,1)$ Galois Schirokauer evaluation matrix (Assumption~21 of~\cite{alaswad2026}); and (iii)~remaining empirical premises on smoothness residuals (\texttt{H1}/\texttt{H2}), core rank (\texttt{H-R}, separated from zero-column-loss by Proposition~\ref{prop:trim_counterexample}), Krylov controllability (\texttt{H-X}), descent tails (\texttt{H5}), and physical memory ceilings (\texttt{H4}).
+
+Three overarching conclusions follow for pairing-curve cryptanalysis:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Formal proof assistants can eliminate algebraic hypotheses and catch subtle numerical-gate bugs.} Discharging $\Cl(K)[r]=0$ removes an open hypothesis shared by both~\cite{botrel2026} and~\cite{sullivan2026b}, while exact $670$-bin and $720$-bin Lean~4 refutations turn disputed floating-point heuristics into machine-checked theorems.
+  \item \textbf{Factorize stage-boundary errors cleanly.} Across the $75.46$--$75.92$ CurveSmash frontier, the Stage-3 \texttt{C < 100} cutoff bug alone invalidates all $18$ top \texttt{peel\_ok}-failing entries ($+1.24$--$2.07$~b model-internally), while Sullivan's Stage-3$\to$4 $h=0.4$ defect adds a further $+2.2$--$3.1$~b to reach supercritical consistency ($79.80$--$80.81$~u $= 95.45$--$96.46$~b complete \texttt{Ir} at $2^{96.55}$~B RAM), still below physical $1$~EB memory-constrained estimates ($97.87$~b~\cite{sullivan2026a}).
+  \item \textbf{Continuous automated verification belongs in benchmark governance.} Integrating syntactic (L1), semantic trace-invariant (L2), and independent multi-precision (L3) auditors into cryptanalytic leaderboards prevents silent bug inheritance across competitive iterations.
+\end{enumerate}
+
+\bibliographystyle{alpha}
+\bibliography{references}
+
+%==============================================================================
+\appendix
+\section{Minimal Upstream Patches and Reproducibility Commands}
+\label{app:patches}
+%==============================================================================
+
+\subsection{Dispositive Two-Character Patch on \texttt{v112} and \texttt{v109}}
+Applying \emph{only} the following two-character patch (\path{leader-v112/patches/01-fix-ei-underflow-guard.patch} on \texttt{v112} @ \texttt{d5bbe7407bd5}, or \path{v109-fixed-recalc/patches/01-fix-ei-underflow-guard.patch} on \texttt{v109} @ \texttt{32bc328cc3dd}) flips official \texttt{audit\_bn\_cm.py} from \texttt{PASS} ($25/25$ on \texttt{v112}; $44/44$ on \texttt{v109}) to \texttt{FAIL} on \texttt{peel\_ok}:
+\begin{lstlisting}
+--- a/model_bn254_v6.py
++++ b/model_bn254_v6.py
+@@ -803,7 +803,7 @@   # (line 966 in v109)
+ 			B=D;F=A-h
+ 			for(G,H)in E:
+ 				C=G*e_val
+-				if C<1e2:B+=H*exp(-C*F)
++				if C*F<1e2:B+=H*exp(-C*F)
+ 			return A-exp(-B)
+\end{lstlisting}
+
+\subsection{End-to-End Deterministic Verification Commands}
+All Lean~4 proofs, Python tables, upstream SHA-256 checks, and unit tests reproduce offline (after fetching pinned upstream files verified against \texttt{MANIFEST.sha256.json}) via:
+\begin{lstlisting}[language=bash]
+# 1. Build all 4 Lean 4.35.0 modules (0 errors, 0 warnings) & audit all 100 theorems
+lake clean && lake build
+lake env lean scripts/axiom_audit.lean
+grep -rnE '\b(sorry|native_decide|admit|axiom)\b' H3Lean.lean H3Lean/*.lean
+
+# 2. Reproduce all quantitative paper tables (60-digit Decimal, 2,060-bin dominance, census)
+python3 scripts/reproduce_paper_tables.py
+
+# 3. Fetch pinned #1 v112 upstream files (dual SHA-256 + Git-SHA verified) & run 37 tests
+python3 scripts/fetch_upstream.py
+python3 -m unittest discover -s leaderboard_audit -t . -v
+
+# 4. Reproduce v112 bug + evaluate all repaired regimes + materialize fixed D1 copy
+python3 leader-v112/repro_and_fix_v112.py --materialize-fixed leader-v112/fixed
+
+# 5. Live / static leader and batch audit
+python3 scripts/check_leader.py --static-only
+python3 scripts/check_submission_impact.py --all-valid --static-only
+\end{lstlisting}
+
+%==============================================================================
+\section{Technical Architecture of the L1/L2/L3 Auditor and 60-Digit Solver}
+\label{app:auditor}
+%==============================================================================
+
+The automated auditor in \texttt{leaderboard\_audit/} separates source acquisition (\texttt{source.py}), static/semantic pattern matching and controlled replay (\texttt{regression.py}), reviewed adapter governance (\texttt{adapters.py}, \texttt{reviewed\_adapters.json}), independent $60$-digit \texttt{Decimal} reference solving (\texttt{percolation\_ref.py}), batch orchestration (\texttt{batch.py}), and portable report rendering (\texttt{reporting.py}).
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Dual-hash pin integrity:} Every fetched upstream file is checked against both SHA-256 and Git blob SHA-1; corrupted cache entries or stray files fail closed.
+  \item \textbf{L1 exact AST vs.\ L2 semantic taint:} L1 matches the exact AST of \texttt{model\_bn254\_v6.py::EI}; L2 traverses every \texttt{.py} AST looking for a loop accumulating \texttt{wt * exp(-deg * surv)} guarded by \texttt{if deg < K} (catching renamed functions such as \texttt{\_peel\_fixed\_point}, \texttt{DZ}, and PR~\#6195's \texttt{peel\_EI\_exact}).
+  \item \textbf{Controlled replay invariant:} Before attributing a \texttt{peel\_ok} failure to the guard patch, \texttt{regression.py} instruments live call arguments $(l_f, l_g, \exc, n_f, n_g)$ on both unmodified and patched runs, rejecting any verdict if input norms or gates drifted or if the unmodified baseline already failed.
+  \item \textbf{L3 independent $60$-digit solver (\texttt{percolation\_ref.py}):} Evaluates Dickman's $\rho(u)$ via exact power series in $60$-digit \texttt{Decimal} arithmetic, builds the exact $0.1$-bit bin table without exponential truncation, iterates \eqref{eq:G_op} to residual $<10^{-45}$, and cross-checks both $\surp \le 10\cdot\texcrel$ and threshold drift (flagging silent relaxation of $\texcrel$).
+  \item \textbf{Unit test suite ($37/37$ passing):} \texttt{test\_audit.py} and \texttt{test\_batch.py} cover L1/L2/L3 detection, PR~\#6195 renaming, threshold drift, ranking tie-handling, cache-corruption rejection, reviewed-adapter scope locking, and exit-code $\{0,1,2\}$ contract consistency.
+\end{itemize}
+
+%==============================================================================
+\section{Complete 100-Theorem Lean 4.35.0 Inventory and Axiom Audit}
+\label{app:lean_inventory}
+%==============================================================================
+
+Table~\ref{tab:lean_inventory} summarizes the four \leanid{H3Lean} modules ($9{,}189$~LOC total, \texttt{leanprover/lean4:v4.35.0}, zero Mathlib). All $100$ headline public theorems audited by \texttt{scripts/axiom\_audit.lean} report $0$~\texttt{sorryAx}, $0$~\texttt{Lean.ofReduceBool}, $0$~\texttt{Lean.trustCompiler}, and $0$~custom axioms.
+
+\begin{table}[ht]
+\centering
+\caption{Module-by-module breakdown of the zero-dependency \leanid{H3Lean} Lean~4.35.0 library ($9{,}189$~LOC including $35$-line root \leanid{H3Lean.lean}).}
+\label{tab:lean_inventory}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l r c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Module} & \textbf{LOC} & \textbf{Audited Thms} & \textbf{Zero-Axiom \texttt{[]}} & \textbf{Representative Headline Theorems} \\
+\midrule
+\leanid{ClassNumber.lean} & $3{,}298$ & $34$ & $7$ & \leanid{isPrime\_R\_BN254}, \leanid{h\_dedekind\_2\_maximal}, \leanid{O1\_and\_Kf\_disc\_cert}, \leanid{Kg\_beta\_and\_disc\_cert}, \leanid{minkowski\_to\_rankin\_s2}, \leanid{minkowski\_to\_rankin\_s13\_12}, \leanid{H3c\_discharge\_bn254\_from\_minkowski} \\
+\addlinespace[2pt]
+\leanid{FilteringCore.lean} & $1{,}507$ & $19$ & $2$ & \leanid{ZOmega.bn254\_chi\_eisenstein\_hom}, \leanid{H3\_filtering\_pipeline\_theorem}, \leanid{trimFree\_trace\_kernel\_bijection}, \leanid{excessTrim\_can\_enlarge\_kernel}, \leanid{safePeel\_stall\_iff}, \leanid{schur\_complement\_trivial\_kernel\_iff} \\
+\addlinespace[2pt]
+\leanid{PercolationAudit.lean} & $2{,}754$ & $33$ & $6$ & \leanid{truncation\_bias\_theorem}, \leanid{ln2\_bracket}, \leanid{bn254\_exact\_670bin\_EI\_audit\_band}, \leanid{bn254\_v86\_exact\_670bin\_EI\_audit}, \leanid{bn254\_v109\_exact\_670bin\_EI\_audit}, \leanid{finite\_ladder\_non\_identifiable}, \leanid{monotone\_ladder\_extrapolation\_gap} \\
+\addlinespace[2pt]
+\leanid{V112AuditAndBridges.lean} & $1{,}595$ & $14$ & $3$ & \leanid{B\_op\_le\_of\_binsDom}, \leanid{peelIter\_le\_of\_binsDom}, \leanid{append\_bins\_peelIter\_mono}, \leanid{ep200\_staircase\_v112\_cert}, \leanid{bn254\_v112\_exact\_720bin\_EI\_audit}, \leanid{curvesmash\_unit\_bridge\_tight}, \leanid{d1\_vs\_hardcoded\_0p4\_gap\_cert}, \leanid{stratified\_bn254\_ledger\_ordering} \\
+\midrule
+\textbf{Total} & $\mathbf{9{,}189}$ & $\mathbf{100}$ & $\mathbf{18}$ & Remaining $82$ theorems depend strictly on subsets of \texttt{[propext, Classical.choice, Quot.sound]}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent\textbf{All 18 pure zero-axiom (\texttt{[]}) kernel certificates:}
+\leanid{bn254\_chi\_identities}, \leanid{h\_mod\_2\_inertia}, \leanid{fM1\_irred\_witness\_43}, \leanid{Kg\_beta\_and\_disc\_cert}, \leanid{bn254\_Kh\_bound\_nat}, \leanid{bn254\_Kf\_bound\_nat}, \leanid{bn254\_Kg\_bound\_nat}, \leanid{ZOmega.omega\_rel}, \leanid{ZOmega.bn254\_chi\_eisenstein\_hom}, \leanid{bn254Staircase\_cert}, \leanid{bn254Buggy\_cert}, \leanid{ln2\_lo\_cert}, \leanid{ln2\_hi\_cert}, \leanid{ep80\_staircase\_cert}, \leanid{buggy\_670\_cert}, \leanid{ep200\_staircase\_v112\_cert}, \leanid{buggy\_655\_cert}, and \leanid{stratified\_bn254\_ledger\_ordering}.
+
+%==============================================================================
+\section{Inventory of All 50 Affected \texttt{bn254-gt-dlp} Leaderboard Submissions}
+\label{app:census50}
+%==============================================================================
+
+Table~\ref{tab:census50} lists all $50$ AI-validated CurveSmash \texttt{bn254-gt-dlp} submissions carrying the initial-degree cutoff bug (frozen \texttt{2026-12-08T07:27:15Z}; machine-readable records for all $172$ entries appear in \texttt{data/ai-validated-leaderboard-audit.json}). Entries failing \texttt{peel\_ok} report self-consistent fixed-$(l_f,l_g)$ minimum-excess repairs ($\exc=1.001\times\exccrit$) inside each submission's patched \texttt{model\_bn254\_v6.py}.
+
+\begin{table}[ht]
+\centering
+\caption{All $50$ affected AI-validated \texttt{bn254-gt-dlp} submissions (ranks \#1--\#48 and \#56--\#57): $18$ fail \texttt{peel\_ok}, $24$ fail downstream ledger checks, and $8$ pass all checks with $+0.0000$~b delta.}
+\label{tab:census50}
+\tiny
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}r l r l l l r | r l r l l l r@{}}
+\toprule
+\textbf{\#} & \textbf{Submission} & \textbf{Claim} & \textbf{Author} & \textbf{Date (UTC)} & \textbf{Outcome} & \textbf{$\Delta$ b} &
+\textbf{\#} & \textbf{Submission} & \textbf{Claim} & \textbf{Author} & \textbf{Date (UTC)} & \textbf{Outcome} & \textbf{$\Delta$ b} \\
+\midrule
+1 & \texttt{bn254-c6-v112-gt} & $75.4613$ & \texttt{soispoke} & 12-08 & \textbf{peel fail} & $+1.3165$ & 26 & \texttt{bn254-c6-v49-la-ls64-gt} & $81.8720$ & \texttt{gbotrel} & 11-30 & ledger fail & $+1.1\mathrm{e}{-6}$ \\
+2 & \texttt{bn254-c6-v109-gt} & $75.5649$ & \texttt{soispoke} & 12-08 & \textbf{peel fail} & $+2.0730$ & 27 & \texttt{bn254-c6-v48-c47-gt} & $81.8724$ & \texttt{soispoke} & 11-29 & ledger fail & $+1.1\mathrm{e}{-6}$ \\
+3 & \texttt{bn254-c6-v104-gt} & $75.6468$ & \texttt{soispoke} & 12-07 & \textbf{peel fail} & $+2.0110$ & 28 & \texttt{bn254-c6-v46-ls64-gtdlp-r2} & $82.1929$ & \texttt{gbotrel} & 11-28 & ledger fail & $+8.7\mathrm{e}{-7}$ \\
+4 & \texttt{bn254-c6-v86-gt} & $75.7259$ & \texttt{soispoke} & 12-06 & \textbf{peel fail} & $+2.0056$ & 29 & \texttt{bn254-c6-v45-gtdlp} & $82.2799$ & \texttt{gbotrel} & 11-28 & ledger fail & $+8.1\mathrm{e}{-7}$ \\
+5 & \texttt{bn254-c6-v85-6g-gt} & $75.8756$ & \texttt{grittygrease} & 12-06 & \textbf{peel fail} & $+1.8946$ & 30 & \texttt{bn254-c6-v44e-gtdlp} & $82.3021$ & \texttt{gbotrel} & 11-28 & ledger fail & $+8.0\mathrm{e}{-7}$ \\
+6 & \texttt{bn254-c6-v84-gt-r2} & $75.9203$ & \texttt{soispoke} & 12-05 & \textbf{peel fail} & $+1.8621$ & 31 & \texttt{bn254-c6-v43b-lla} & $82.5275$ & \texttt{soispoke} & 11-26 & ledger fail & $+9.8\mathrm{e}{-7}$ \\
+7 & \texttt{bn254-c6-v76d-gt} & $76.2572$ & \texttt{aburan28} & 12-05 & \textbf{peel fail} & $+1.6324$ & 32 & \texttt{bn254-c6-v43b} & $82.6718$ & \texttt{gbotrel} & 11-25 & ledger fail & $+8.8\mathrm{e}{-7}$ \\
+8 & \texttt{bn254-c6-v70d-sub777-gt} & $77.6493$ & \texttt{gbotrel} & 12-04 & \textbf{peel fail} & $+0.8334$ & 33 & \texttt{bn254-c6-v37} & $82.9326$ & \texttt{gbotrel} & 11-24 & ledger fail & $+3.0\mathrm{e}{-7}$ \\
+9 & \texttt{bn254-c6-v69-sub78-gt} & $77.9849$ & \texttt{gbotrel} & 12-04 & \textbf{peel fail} & $+0.6569$ & 34 & \texttt{bn254-c6-v36} & $82.9582$ & \texttt{gbotrel} & 11-24 & ledger fail & $+3.0\mathrm{e}{-7}$ \\
+10 & \texttt{bn254-c6-v63-gt} & $78.2833$ & \texttt{soispoke} & 12-04 & \textbf{peel fail} & $+1.1569$ & 35 & \texttt{bn254-c6-v35d} & $82.9974$ & \texttt{gbotrel} & 11-24 & ledger fail & $+2.9\mathrm{e}{-7}$ \\
+11 & \texttt{bn254-c6-v62-gt} & $78.4264$ & \texttt{soispoke} & 12-04 & \textbf{peel fail} & $+1.0223$ & 36 & \texttt{bn254-c6-v33b} & $83.0481$ & \texttt{gbotrel} & 11-24 & ledger fail & $+1.5\mathrm{e}{-7}$ \\
+12 & \texttt{bn254-c6-v67-nohtrim4-gt} & $78.6108$ & \texttt{gbotrel} & 12-04 & \textbf{peel fail} & $+0.4634$ & 37 & \texttt{bn254-c6-v32f} & $83.3716$ & \texttt{gbotrel} & 11-24 & ledger fail & $+1.9\mathrm{e}{-7}$ \\
+13 & \texttt{bn254-c6-v61-gt} & $78.6933$ & \texttt{soispoke} & 12-04 & \textbf{peel fail} & $+0.7580$ & 38 & \texttt{bn254-c6-v31b} & $83.7023$ & \texttt{gbotrel} & 11-23 & ledger fail & $+2.0\mathrm{e}{-7}$ \\
+14 & \texttt{bn254-c6-v64-gt} & $79.2892$ & \texttt{gbotrel} & 12-04 & \textbf{peel fail} & $+0.4423$ & 39 & \texttt{bn254-c6-v30} & $83.9773$ & \texttt{gbotrel} & 11-23 & ledger fail & $+1.6\mathrm{e}{-7}$ \\
+15 & \texttt{bn254-c6-v59-gt} & $79.3339$ & \texttt{soispoke} & 12-04 & ledger fail & $+0.0698$ & 40 & \texttt{bn254-c6-v23b} & $84.3295$ & \texttt{gbotrel} & 11-22 & ledger fail & $+7.0\mathrm{e}{-8}$ \\
+16 & \texttt{bn254-c6-v58-gt} & $79.3964$ & \texttt{soispoke} & 12-04 & ledger fail & $+0.0686$ & 41 & \texttt{bn254-c6-v21b} & $84.5217$ & \texttt{gbotrel} & 11-21 & ledger fail & $+4.1\mathrm{e}{-8}$ \\
+17 & \texttt{bn254-c6-v62d-gt} & $79.4041$ & \texttt{gbotrel} & 12-03 & \textbf{peel fail} & $+0.4204$ & 42 & \texttt{bn254-c6-v20} & $84.8352$ & \texttt{gbotrel} & 11-21 & ledger fail & $+2.2\mathrm{e}{-7}$ \\
+18 & \texttt{bn254-c6-v57-gt} & $79.5578$ & \texttt{soispoke} & 12-03 & ledger fail & $+0.0425$ & 43 & \texttt{bn254-c6-v18} & $85.4514$ & \texttt{gbotrel} & 11-21 & pass (dorm.) & $+0.0000$ \\
+19 & \texttt{bn254-c6-v60-gt} & $79.7812$ & \texttt{gbotrel} & 12-02 & \textbf{peel fail} & $+0.1791$ & 44 & \texttt{bn254-c6-v17} & $85.5524$ & \texttt{gbotrel} & 11-21 & pass (dorm.) & $+0.0000$ \\
+20 & \texttt{bn254-c6-v56-gt} & $79.9809$ & \texttt{soispoke} & 12-02 & \textbf{peel fail} & $+0.2133$ & 45 & \texttt{bn254-c6-v16} & $85.5771$ & \texttt{gbotrel} & 11-21 & pass (dorm.) & $+0.0000$ \\
+21 & \texttt{bn254-c6-v55-gt} & $80.4896$ & \texttt{soispoke} & 12-02 & \textbf{peel fail} & $+0.0293$ & 46 & \texttt{bn254-c6-v14b} & $85.8755$ & \texttt{gbotrel} & 11-21 & pass (dorm.) & $+0.0000$ \\
+22 & \texttt{bn254-c6-v54-gt} & $80.9786$ & \texttt{soispoke} & 12-02 & ledger fail & $+0.0025$ & 47 & \texttt{bn254-c6-v10d} & $86.1247$ & \texttt{gbotrel} & 11-20 & pass (dorm.) & $+0.0000$ \\
+23 & \texttt{bn254-gt-v56c-e54} & $81.3361$ & \texttt{gbotrel} & 12-02 & ledger fail & $+0.0164$ & 48 & \texttt{bn254-c6-v7-w8b} & $86.6202$ & \texttt{gbotrel} & 11-20 & pass (dorm.) & $+0.0000$ \\
+24 & \texttt{bn254-c6-v53c-inpl9-boot2gate} & $81.6403$ & \texttt{gbotrel} & 12-01 & ledger fail & $+4.4\mathrm{e}{-7}$ & 56 & \texttt{bn254-c6-v6z-w2-band0} & $87.6260$ & \texttt{gbotrel} & 11-20 & pass (dorm.) & $+0.0000$ \\
+25 & \texttt{bn254-c6-v50-boot2gate-gt} & $81.8501$ & \texttt{gbotrel} & 12-01 & ledger fail & $+3.8\mathrm{e}{-7}$ & 57 & \texttt{bn254-c6-v6z-noband3} & $87.7841$ & \texttt{gbotrel} & 11-20 & pass (origin) & $+0.0000$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\end{document}

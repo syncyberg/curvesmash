@@ -1,6 +1,11 @@
-# BN254 GT-DLP `EI` Initial-Degree Cutoff Bug: Repro, Detector & Fixed Leader (`v112`)
+# BN254 Special Tower NFS Filtering: Formal Verification, `EI` Cutoff Audit, and Ledger Reconciliation
 
-**Concise forensic reproduction, automated three-layer (L1/L2/L3) commit detector, and bug-fixed recalculation for the current #1 BN254 $\mathbb{G}_T$-DLP submission on [CurveSmash](https://github.com/Layr-Labs/curvesma.sh).**
+**Academic paper ([PDF](paper/curvesmash_bn254_ei_audit.pdf) / [LaTeX](paper/curvesmash_bn254_ei_audit.tex), author `Lab`), zero-dependency Lean 4.35.0 formal verification suite ([`H3Lean/`](H3Lean/), 9,189 LOC, 100 audited theorems), automated three-layer (L1/L2/L3) regression detector, and pinned forensic reproductions for the BN254 $\mathbb{G}_T$-DLP benchmark on [CurveSmash](https://github.com/Layr-Labs/curvesma.sh).**
+
+> **Headline deliverables:**
+> - **Academic Paper (21 pp., `Lab`):** [`paper/curvesmash_bn254_ei_audit.pdf`](paper/curvesmash_bn254_ei_audit.pdf) ([source](paper/curvesmash_bn254_ei_audit.tex), [BibTeX](paper/references.bib)) — systematic mathematical treatment of `H3-c` ($\mathrm{Cl}(K)[r] = 0$), deterministic $\mathbb{Z}[\omega]$ filtering, 2-core percolation truncation bias, the Quadrature Direction Theorem, the 172-submission CurveSmash census, and stratified four-layer reconciliation with Nick Sullivan's Stage-3→4 $h=0.4$ peeling-mirage analysis (`grittygrease/ecdlp.dev`, Papers I & II).
+> - **Lean 4.35.0 Formal Verification Engineering ([`H3Lean/`](H3Lean/)):** 9,189 lines across 5 files (`ClassNumber.lean`, `FilteringCore.lean`, `PercolationAudit.lean`, `V112AuditAndBridges.lean`, `H3Lean.lean`), zero Mathlib/external dependencies, **100 `#print axioms`-audited theorems** (**18** pure `[]` zero-axiom kernel certificates, **0 `sorry`**, **0 `native_decide`**, **0 custom axioms**).
+> - **Deterministic Reproductions & Automated Auditor:** [`scripts/reproduce_paper_tables.py`](scripts/reproduce_paper_tables.py) (8/8 PASS), [`leader-v112/`](leader-v112/), [`v109-bug-repro/`](v109-bug-repro/), [`v109-fixed-recalc/`](v109-fixed-recalc/), and [`leaderboard_audit/`](leaderboard_audit/) (37/37 unit tests OK).
 
 ---
 
@@ -34,22 +39,36 @@ An automated reviewer / LLM judge can verify any new BN254 $\mathbb{G}_T$-DLP co
 4. **Exit-code contract:** `1` = bug reproduced (`peel_ok` fails after guard fix) or L3 reference gate failure; `0` = recognized fix matching L3 or bug present with corrected gate passing; `2` = inconclusive / requires manual review.
 
 ```bash
-# 1. Fetch pinned #1 leader v112 files from Layr-Labs/curvesma.sh @ d5bbe7407bd5 (~8s, dual SHA-256 + Git-SHA verified)
+# 0. Build Lean 4.35.0 formal verification suite (9,189 LOC) & audit all 100 theorems
+lake clean && lake build
+lake env lean scripts/axiom_audit.lean
+
+# 1. Reproduce all paper tables (60-digit Decimal factorized EI/EK, 2,060-bin dominance, D1 vs 0.4, census)
+python3 scripts/reproduce_paper_tables.py
+
+# 2. Fetch pinned #1 leader v112 files from Layr-Labs/curvesma.sh @ d5bbe7407bd5 (~8s, dual SHA-256 + Git-SHA verified)
 python3 scripts/fetch_upstream.py
 
-# 2. Reproduce v112 bug + evaluate all repaired regimes + materialize fixed copy
+# 3. Reproduce v112 bug + evaluate all repaired regimes + materialize fixed copy
 python3 leader-v112/repro_and_fix_v112.py --materialize-fixed leader-v112/fixed
 
-# 3. Audit the current live leaderboard leader (or --static-only without Docker)
+# 4. Audit the current live leaderboard leader (or --static-only without Docker)
 python3 scripts/check_leader.py --static-only
 python3 scripts/check_leader.py
 
-# 4. Audit explicit submission IDs or all AI-valid submissions
+# 5. Audit explicit submission IDs or all AI-valid submissions
 python3 scripts/check_submission_impact.py --all-valid --static-only
 
-# 5. Run all 37 unit tests
+# 6. Run all 37 unit tests
 python3 -m unittest discover -s leaderboard_audit -t . -v
 ```
+
+### 1.3 Formal Verification (`H3Lean`) & Stratified Reconciliation with Sullivan (`ecdlp.dev`)
+
+- **Formal discharge of `H3-c` (`H3Lean/ClassNumber.lean`):** Machine-checks $h(K) < r$ and hence $\mathrm{Cl}(K)[r] = 0$ for $K_h, K_f, K_g$ (margins `239.65`, `37.40`, `3.94` bits) directly from Minkowski's ideal-counting sum via explicit integral suborders, Dedekind 2-maximality, and in-Lean Rankin derivations (`H3c_discharge_bn254_from_minkowski`). This formally discharges the class-group $r$-torsion clause left unproved in both Botrel (ePrint 2026/2831 Table 11, `H3-c`) and Sullivan (`grittygrease/ecdlp.dev` Paper II, `H-SM`), while keeping Al Aswad–Pierrot–Thomé's GSM evaluation-rank Assumption 21 strictly separate.
+- **Deterministic $\mathbb{Z}[\omega]$ filtering (`H3Lean/FilteringCore.lean`):** Proves termination, zero-column-loss conservation, LIFO back-substitution, multi-step trim-free kernel bijection over $\mathbb{Z}/r\mathbb{Z}$, an explicit $\mathbb{Z}[\omega] \bmod 7$ `ExcessTrim` kernel-enlargement witness, and Schur-complement kernel equivalence upstream of Botrel Theorem 12.
+- **Exact `v86`/`v109` (670-bin) & `v112` (720-bin) Lean 4 refutations + Quadrature Direction Theorem (`PercolationAudit.lean`, `V112AuditAndBridges.lean`):** Proves right-endpoint quadrature is strictly *more conservative* on $1-h^*$ than midpoint quadrature across all 2,060 bins (`0` violations; midpoint shifts $1-h^*$ upward by $+8.24\%$ to $+10.06\%$), refutes both the 670-bin and 720-bin exact tables with zero dominance or $\sum b_i$ hypotheses, and proves `finite_ladder_non_identifiable`.
+- **Constructive reconciliation with Sullivan's Stage-3→4 $h = 0.4$ Peeling Mirage (`grittygrease/ecdlp.dev`, Papers I & II):** Our `EI`-repaired `v112` point `D1` (`76.7039`) and `v109` `B1` (`77.6379`) are **Layer 1 (Stage-3 `EI`-only model-internal lower bounds)**. As quantified in `scripts/reproduce_paper_tables.py` and certified by `d1_vs_hardcoded_0p4_gap_cert`, `D1` still inherits `descent_bn254_v6.py:294`'s hardcoded `h = 0.4` below $54.4$ bits (`793.88×` survival inflation, `9.21×` / `3.203`-bit 2-core coverage gap). Removing `0.4` transitions cleanly to Sullivan's **Layer 2** supercritical models (`v115` `79.7990` = `95.4451` b complete `Ir` at $2^{96.55}$ B RAM; diagnostic `79.9055`; bulk-sync `v109`/`v110` `80.8090` = `96.4552` b complete `Ir`, incorporating `KNAP-6G/9G` early abort), bridged by our $1/1000$-bit kernel theorem `curvesmash_unit_bridge_tight` ($15.646 < \log_2(20{,}000/0.39) < 15.647$), below **Layer 3** physical $1$ EB (`97.87` b) and Guillevic–Singh (`2^{102}`) benchmarks. See [`docs/h3-formal-verification.md`](docs/h3-formal-verification.md), [`docs/tcb-and-gaps.md`](docs/tcb-and-gaps.md), and [`docs/integration-with-outer-stnfs.md`](docs/integration-with-outer-stnfs.md).
 
 ---
 
@@ -277,7 +296,11 @@ Machine-readable JSON: [`data/ai-validated-leaderboard-audit.json`](data/ai-vali
 
 | Path | Purpose |
 | --- | --- |
-| [`leader-v112/`](leader-v112/) | Pinned manifest (`MANIFEST.sha256.json`), unified patches (`patches/`), [`REPORT.md`](leader-v112/REPORT.md), and all-in-one [`repro_and_fix_v112.py`](leader-v112/repro_and_fix_v112.py) for the current #1 leader (`bn254-c6-v112-gt`). |
+| [`paper/`](paper/) | Compiled 21-page academic paper [`curvesmash_bn254_ei_audit.pdf`](paper/curvesmash_bn254_ei_audit.pdf), LaTeX source [`curvesmash_bn254_ei_audit.tex`](paper/curvesmash_bn254_ei_audit.tex), and BibTeX [`references.bib`](paper/references.bib) (author `Lab`). |
+| [`H3Lean/`](H3Lean/) & [`H3Lean.lean`](H3Lean.lean) | Zero-dependency Lean 4.35.0 library (9,189 LOC, 100 audited theorems, 18 pure zero-axiom certificates): `ClassNumber.lean`, `FilteringCore.lean`, `PercolationAudit.lean`, `V112AuditAndBridges.lean`. |
+| [`docs/`](docs/) | Detailed technical notes: [`h3-formal-verification.md`](docs/h3-formal-verification.md), [`tcb-and-gaps.md`](docs/tcb-and-gaps.md), [`integration-with-outer-stnfs.md`](docs/integration-with-outer-stnfs.md). |
+| [`leader-v112/`](leader-v112/) | Pinned manifest (`MANIFEST.sha256.json`), unified patches (`patches/`), [`REPORT.md`](leader-v112/REPORT.md), and all-in-one [`repro_and_fix_v112.py`](leader-v112/repro_and_fix_v112.py) for the #1 leader (`bn254-c6-v112-gt`). |
+| [`v109-bug-repro/`](v109-bug-repro/) & [`v109-fixed-recalc/`](v109-fixed-recalc/) | Exact reproduction, patched-model recalculations, and `stor_bound.py` $2^{64}$ B single-emitter RAM sweeps for #2 `bn254-c6-v109-gt` (no vendored upstream code; SHA-256 manifest + fetcher). |
 | [`leaderboard_audit/`](leaderboard_audit/) | Automated L1/L2/L3 regression detector (`regression.py`, `percolation_ref.py`, `adapters.py`, `batch.py`, `reporting.py`, `source.py`, and 37 unit tests). |
-| [`scripts/`](scripts/) | [`fetch_upstream.py`](scripts/fetch_upstream.py) (pinned SHA-256 + Git-blob fetcher), [`check_leader.py`](scripts/check_leader.py) (live leader audit), [`check_submission_impact.py`](scripts/check_submission_impact.py) (batch / commit audit). |
+| [`scripts/`](scripts/) | [`axiom_audit.lean`](scripts/axiom_audit.lean) (100-theorem `#print axioms` gate), [`reproduce_paper_tables.py`](scripts/reproduce_paper_tables.py) (8/8 quantitative table checks), [`fetch_upstream.py`](scripts/fetch_upstream.py), [`fetch_v109_upstream.py`](scripts/fetch_v109_upstream.py), [`check_leader.py`](scripts/check_leader.py), [`check_submission_impact.py`](scripts/check_submission_impact.py). |
 | [`data/ai-validated-leaderboard-audit.json`](data/ai-validated-leaderboard-audit.json) | Complete machine-readable 172-submission audit catalog backing §4. |

@@ -1,0 +1,167 @@
+{
+  "repo": "Layr-Labs/curvesma.sh",
+  "commit": "32bc328cc3dd6cc13366037229b85f2b99f06346",
+  "path": "submissions/bn254-gt-dlp/bn254-c6-v109-gt",
+  "files": {
+    "ADAPTIVE.md": {
+      "sha256": "2cf8718366b11ef069a495ba0ccdc1f1b8c10e8525b0addf232f7b96c6465ac3",
+      "size": 10799,
+      "git_sha": "28774af4e591b985ece55d867db6f6710d16b4b5"
+    },
+    "KERNELS.md": {
+      "sha256": "2a1e873c57b6afdfd4a31004ce2dc3add620cec702f4a5e37524c617804acc2a",
+      "size": 8843,
+      "git_sha": "bb5576e938afe0d04c7a51b24fcc2171fed7beec"
+    },
+    "RANK-BRIDGE.md": {
+      "sha256": "2f7c5fa62c7027f4f7e4d5e6e0fe13b09044478e19dccd1cbc0f0a7c4696f965",
+      "size": 7978,
+      "git_sha": "d0f4f5fed96cb138f010c0d7dc8a9ee3ee61edd5"
+    },
+    "STORAGE.md": {
+      "sha256": "565a3fc4f2a148ea4de505ac5f01f4f4b276999df4930bd80b8e43ffd1494865",
+      "size": 5896,
+      "git_sha": "6990cefc15ec10fb171863c678707e61f93dcde1"
+    },
+    "audit_bn_cm.py": {
+      "sha256": "3c72399652fff69c3f2fd4e2a4b1f3bf7fa705641a91f743dd90fca005b70b33",
+      "size": 45999,
+      "git_sha": "600d5cc107d76740fc68575ec34e3fae87c4d463"
+    },
+    "boot_dp.b85": {
+      "sha256": "4b7db477d74b5ae2a83cf20098df98028678c4cc3c6c181db4e41543129332c0",
+      "size": 7437,
+      "git_sha": "50d77efcfde4395a4978d7c6762d2fc93ac59aa4"
+    },
+    "boot_dp.py": {
+      "sha256": "e4ec3c05259d4e6993bb2337d6c2b1d234e97c58ea2f25ffff0e3ef64c4be7e2",
+      "size": 20805,
+      "git_sha": "212f6acebb45e49795b96fa4a6187356f63bad98"
+    },
+    "boot_mini.py": {
+      "sha256": "e50be4d40cd83d3bad0a843dca50c906173c18f9a41ffd8be6fd2043324e6358",
+      "size": 5142,
+      "git_sha": "933a68527df11e56a3a442cf9b34dad96a07a889"
+    },
+    "boot_mini5a.b85": {
+      "sha256": "9c0cef18dcddb00fe15b3b7a2b574a50bba68ffc5be8b366c53bd3b124cbf622",
+      "size": 44375,
+      "git_sha": "ab5218367daffaa60c127b40fb21727a52cbfcbd"
+    },
+    "boot_mini5b.b85": {
+      "sha256": "1f15b099d04e181434aafb5dc2b045f05cac503fca259257b54f1e1387c89912",
+      "size": 37676,
+      "git_sha": "90ec638a95ba25d2aaa2a1694b1e5e7c83f5f415"
+    },
+    "boot_s16.b85": {
+      "sha256": "217ed9688f296a31bb4b3490e40ba209cc7ed51fcef8c324c068e44a03a1615e",
+      "size": 28304,
+      "git_sha": "71fa1198112c6014665967de5e99c1ce3c27f97a"
+    },
+    "c6_adaptive.py": {
+      "sha256": "0e97eeb3da8680f347fda2bcb5591f38ea11056d6bc9359d874058c6a49765a6",
+      "size": 54546,
+      "git_sha": "0bd6e88f16b5c86ca5d0b4b80bcd88de3acc6cd0"
+    },
+    "c6_data.b85": {
+      "sha256": "9a4ea4ed96d26151fe1f93907f94f610d73f0d29d175a80cf69e28aebe928f9a",
+      "size": 24674,
+      "git_sha": "b7933e7975240d2868254c56a88a11347ad5b4d6"
+    },
+    "c6_witnesses.b85": {
+      "sha256": "2df9143a0aa9ede9f193fe30313f03a2c2dc79ccd2dae24d0633e7a4a1962516",
+      "size": 40613,
+      "git_sha": "c0d0900ee4ddf80ef7901555909b26b1b865df30"
+    },
+    "declared.json": {
+      "sha256": "ad6fe5984aa4443508d7064e45d810d8acad40ce35cacd40865015b43d683f28",
+      "size": 633,
+      "git_sha": "20220541fc48af7aabb565b35545de97d2f8e0c0"
+    },
+    "descent_bn254_v6.py": {
+      "sha256": "5741e00c572e67c4668a2b634865b2c4f44e8cb0de92231c28431f805d6ee5ef",
+      "size": 65467,
+      "git_sha": "c1075e40386f248ef820ec454dc359c40cd2e80f"
+    },
+    "exact_levels.py": {
+      "sha256": "2575277e5d6a6382bf356328cfba4733dab7cb6b7c9ca29dae4737ac027fe7e8",
+      "size": 3894,
+      "git_sha": "b4b0ea1b53315483e0c1e316c7e618f2f7eeab84"
+    },
+    "fd_bounds.py": {
+      "sha256": "88b45f51df2e933a4e14a0045345e3ab1eaac516d70ea318c79e6af6557c6bb5",
+      "size": 52145,
+      "git_sha": "534dd9f2f8081543c1f46d7decb706b77e3a162b"
+    },
+    "ht_pool.b85": {
+      "sha256": "ad68bcee48a743a4de1b25e51d2f0c2c7c3dee97d5da3169fceb534809352295",
+      "size": 48346,
+      "git_sha": "9a7778ecaed73a14514ee9080fd6a89e4cf120c1"
+    },
+    "hx_z6.py": {
+      "sha256": "38e4f3ebfdfe7c249e7eff9c048c97462032ad7338b53e3be1ad1ec9a9a53ce6",
+      "size": 11142,
+      "git_sha": "bf4046579545d180f529c0858cfecdffe8599a31"
+    },
+    "kernels_pt.s": {
+      "sha256": "88c972ced0fec8cbea7699b8f772dd9a0f0adc23a943c2da2d8ac5ea390cf10a",
+      "size": 64007,
+      "git_sha": "7a0832ae1ca5a7362873d65f3e9ec54f92593f7a"
+    },
+    "kernels_v32.s": {
+      "sha256": "21f797d18b0067fe3bac44d07fb7d56ae45395f6f5a4a47a88c3b2f50fe365c2",
+      "size": 57715,
+      "git_sha": "c47e544d9a774ef85244caf4fe6d80e9c9209453"
+    },
+    "model_bn254_v6.py": {
+      "sha256": "96f040fb29f39e088a4aa9e42dcaede30f0d441ed6a741ca7277ca6f1cdb3713",
+      "size": 54606,
+      "git_sha": "e8606e64496fc76d468cd5be773d214df083e371"
+    },
+    "proof.md": {
+      "sha256": "f8b117462eeca23e03ac0a248e60c066ea57c6ca0ca4aac3f57a0c2f4a5bdcfe",
+      "size": 17033,
+      "git_sha": "4b3d613ef3ba0c7bcb3d7cc3cdfd25283d3ea18f"
+    },
+    "pt_pop.py": {
+      "sha256": "29a3bbfca00304bd1c250a526b808b77f07c27d5061206a251d138a27e85d3f2",
+      "size": 26097,
+      "git_sha": "cab3fd70baddbcabb61e67c303477bb4235bcf67"
+    },
+    "pt_verify.py": {
+      "sha256": "7ca5252a871ee1ce6afe039fa0ad7f4ba29e046050f10d8b1819a95ebf2a8c95",
+      "size": 65487,
+      "git_sha": "87c2ec67ac2293d02700b915481256e09a4c5ab3"
+    },
+    "stor_bound.py": {
+      "sha256": "7d57d06d243a772a09f689313f91f5d18e804dc67e5cc162bf0a05fe1e7c078f",
+      "size": 7438,
+      "git_sha": "e8e2c239bf2cc6566454f073fa680839a127831f"
+    },
+    "submission.json": {
+      "sha256": "58e036f6851301e4da2f33e0f00e528f186f3f05b1c08dd8b3ff7bb8bc2767ec",
+      "size": 8645,
+      "git_sha": "a651883b35ba515b7d017cc2b56d60f018a6f407"
+    },
+    "v20_lat_b2.py": {
+      "sha256": "430092fd32b48bde60e23747e2e57a6a5bce081bea38e053425f612b7268171b",
+      "size": 47822,
+      "git_sha": "95edb93f01bd35f98fefa1c1160022973f62fe02"
+    },
+    "v25_verify.py": {
+      "sha256": "07ead78209b704da01f05080296046798fa7057d19409c2307cd1fef8f21b61f",
+      "size": 52052,
+      "git_sha": "3b1ae8e5d7caca108b100dd62949fd4c40b0c147"
+    },
+    "v32_verify.py": {
+      "sha256": "4c87bc7b9f10876d6f7cea9e93413875372ae2bc59d16a91616141993ee6cf05",
+      "size": 65491,
+      "git_sha": "d947f639aceedbf282887ecf45d719f3e90a30de"
+    },
+    "verify_bn254_v6.py": {
+      "sha256": "d110b7570a1af77c390a25129b77b36dea14d75c88d1b7038d7c55562f07da56",
+      "size": 55242,
+      "git_sha": "eb5cf285d02670cbbf3dab00cc2b087b5bd3b408"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+name = "h3_lean"
+version = "0.1.0"
+defaultTargets = ["H3Lean"]
+
+[[lean_lib]]
+name = "H3Lean"
