@@ -295,7 +295,7 @@ We anchor the per-cell instruction cost $C_{\mathrm{cell}}$, effective orbit siz
 
 \subsection{Projected Costs and Physical Memory Barriers}
 
-Table~\ref{tab:stnfs-comparison} summarizes our multi-scenario projections alongside BN254 and BLS12-381. Following Botrel's own hardware sensitivity analysis~\cite[\S 8 \& Appendix~A]{Bot26}, we also record the conservative ARMv8.1-A / zero-shared-memory range ($+1.5$ to $+4.7\text{ bits}$ above optimistic \texttt{FEAT\_LS64} synchronous handoff).
+Table~\ref{tab:stnfs-comparison} summarizes our multi-scenario projections alongside BN254 and BLS12-381, while Table~\ref{tab:isa-progression} aligns all three curves across historical baselines, ARM64 ISA tiers~\cite[Tables~14--15]{Bot26}, and uncharged aggregate RAM so that architectural shifts are separated cleanly from algebraic tower gains. Following Botrel's own hardware sensitivity analysis~\cite[\S 8 \& Appendix~A]{Bot26}, we record both the exploratory \texttt{FEAT\_LS64} synchronous-handoff tier and the stricter ARMv8.1-A / zero-shared-memory tier ($+1.5$ to $+4.7\text{ bits}$ higher).
 
 \begin{table}[htbp]
   \centering
@@ -324,8 +324,35 @@ Three quantitative conclusions stand out:
 \begin{enumerate}[leftmargin=2em]
   \item \textbf{Extension-field scale dominates engineering gains:} With $\log_2(p^{12}) = 5342.0$---exceeding BLS12-381 by $+773.6\text{ bits}$ and BN254 by $+2298.9\text{ bits}$---Pluto's $g$-norm seed factor alone is $660\text{ bits}$, pushing total $N_g$ to $782$--$789\text{ bits}$ ($u_g \approx 9.9$--$10.0$). Even under a hypothetical lower bound that violates Theorem~\ref{thm:pluto-split}, Pluto requires $2^{124.73}$ instructions: $+4.37\text{ bits}$ stronger than BLS12-381 ($2^{120.36}$) and $+29.30\text{ bits}$ stronger than BN254 ($2^{95.43}$).
   \item \textbf{Realistic towers preserve the 128-bit security tier:} Accounting for the $\QQ(\sqrt{-2})$ obstruction puts both realistic $C_6$ ($2^{127.11}$ Ir) and standard order-2 $(6,2)$ STNFS ($2^{127.02}$ Ir) squarely near $2^{127}$ under aggressive \texttt{FEAT\_LS64} accounting, and at $2^{128.5}$--$2^{132}$ instructions under realistic ARMv8.1-A or two-sided zero-shared-memory transport---closely aligning with Guillevic's 128-bit classification~\cite{Gui20}.
-  \item \textbf{Extreme uncharged RAM and near-percolation extrapolation barriers:} As emphasized by Botrel~\cite[\S 9.3]{Bot26} and Bezerra--El Housni~\cite{BEH26}, scalar instruction ledgers leave aggregate RAM unpriced. While BN254 already requires $\le 2^{97.1}$ bytes at $B = 2^{64}$ and BLS12-381 approaches $2^{120}$ bytes at $B = 2^{74.6}$, Pluto's optimal bound $B \approx 2^{78.4\text{--}79.8}$ (over $2.2 \times 10^4\times$ wider than BN254) pushes uncharged aggregate RAM past $2^{125}$--$2^{130}$ bytes. Moreover, the \texttt{EI} initial-degree cutoff failure audited on CurveSmash leader \texttt{bn254-c6-v112-gt} demonstrates how fragile near-percolation filtering ($h^* \to 1$) becomes when extrapolated across $40+$ doublings; at $B \approx 2^{79}$, Pluto forces extrapolation across more than $50$ doublings.
+  \item \textbf{Extreme uncharged RAM and near-percolation extrapolation barriers:} As emphasized by Botrel~\cite[\S 9.3]{Bot26} and Bezerra--El Housni~\cite{BEH26}, scalar instruction ledgers leave aggregate RAM unpriced. While BN254 already requires $\le 2^{97.1}$ bytes at $B = 2^{64}$ and BLS12-381 approaches $2^{120}$ bytes at $B = 2^{74.6}$ (Table~\ref{tab:isa-progression}), Pluto's optimal bound $B \approx 2^{78.4\text{--}79.8}$ (over $2.2 \times 10^4\times$ wider than BN254) pushes uncharged aggregate RAM past $2^{125}$--$2^{130}$ bytes. Moreover, the \texttt{EI} initial-degree cutoff failure audited on CurveSmash leader \texttt{bn254-c6-v112-gt} demonstrates how fragile near-percolation filtering ($h^* \to 1$) becomes when extrapolated across $40+$ doublings; at $B \approx 2^{79}$, Pluto forces extrapolation across more than $50$ doublings.
 \end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Matched-ISA STNFS progression on the unified CurveSmash pairing ruler (\cite{CurveSmash26}, \texttt{COST\_MODEL.md}): each cell reports complete-run scalar AArch64 instructions $\log_2(\text{Ir})$ followed in parentheses by the $0.39$-gated CurveSmash leaderboard score normalized by $C = 20{,}000\text{ Ir} = 2^{14.2877}\text{ Ir}$. BN254 and BLS12-381 entries come directly from~\cite[Tables~14--15]{Bot26}, \cite{BEH26}, and the \texttt{ei-cutoff-repro} audit; Pluto entries reflect~\cite{HopwoodPlutoEris} and our calibrated extrapolation.}
+  \label{tab:isa-progression}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.5cm}>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+    \toprule
+    Milestone / ISA tier & BN254 (\texttt{alt\_bn128}) & BLS12-381 & Pluto (BN446) \\
+    \midrule
+    Generic Pollard's $\rho$ (6M Ir / gated) & $134.4$ ($118.8$)$^\S$ & $137.2$ ($121.6$) & $233.2$ ($217.6$) \\
+    Pre-2026 abstract ops (off-ruler)$^*$ & $\sim 100$--$103$ ops & $126$ ops ($127.89^\dagger$) & $\sim 128$--$132$ ops ($\sim 132$~\cite{HopwoodPlutoEris}) \\
+    Nov 2026 GS+FD baseline~\cite{BEH26} & --- & $130.11$ ($114.47$) & --- \\
+    Nov 17: ord-4 $(6,2)$ (ARMv8.1-A) & $103.24$ ($87.59$) & $127.52$ ($111.87$) & --- \\
+    Nov 20: ord-6 $C_6$ (ARMv8.0-A, no LSE) & $100.17$ ($84.52$) & --- & --- \\
+    Nov 24: pure ARMv8.1-A (no LS64) & $\mathbf{98.58}$ ($82.93$) & $\mathbf{123.07}$ ($107.43$) & $\mathbf{128.5\text{--}132}$ ($112.9\text{--}116.4$) \\
+    Dec 1: LS64, 2-sided zero shared mem. & $96.98$ ($81.34$) & --- & (included above) \\
+    Dec 2: LS64 final paper~\cite{Bot26} & $\mathbf{95.43}$ ($79.78$) & $\mathbf{120.36}$ ($104.72$) & $\mathbf{127.0\text{--}127.1}$ ($111.4\text{--}111.5$)$^\parallel$ \\
+    Dec 8: CurveSmash \texttt{v112} (\texttt{EI} fixed) & $\mathbf{\approx 92.35}$ ($76.70$) & --- & --- \\
+    \midrule
+    Uncharged aggregate RAM & $\le 2^{97.1}$ B ($\sim 2^{93+}$ \texttt{v112}) & $< 2^{120}$ B ($2^{116.5}$ replay) & $> 2^{125}\text{--}2^{130}$ B \\
+    Operational status (Dec 2026) & EF classical warning~\cite{EF26} & No warning; $<128$b Ir & $\GG_2$ (Triton) unfinalized \\
+    \bottomrule
+    \multicolumn{4}{@{}p{\textwidth}@{}}{\scriptsize $^*$Abstract operation counts from~\cite{BD19,GS21,HopwoodPlutoEris} are not directly on the CurveSmash scalar-Ir ruler; $^\dagger$Bezerra--El Housni~\cite{BEH26} translate $2^{125.27}$ ops at $6.15\text{ Ir/op} \to 2^{127.89}\text{ Ir}$. $^\S$Botrel~\cite[Table~14]{Bot26} prices BN254 Pollard's $\rho$ in $\GG_T$ ($134.4\text{ Ir}$); BLS12-381 ($137.2\text{ Ir}$) and Pluto ($233.2\text{ Ir}$) use $\GG_1$ GLV + negation under CurveSmash's 6M affine convention ($383\text{ Ir/mul}$ for 6-limb \texttt{blst\_fp\_mul}, scaled by $(7/6)^2$ to $3{,}128\text{ Ir/step}$ for 7-limb Pluto). $^\parallel$Attacker-optimistic LB: $124.73$ ($109.08$). Note: CurveSmash $\GG_1$-DLP tracks use $C_{\GG_1} = 2{,}000\text{ Ir}$ ($+\log_2 10 = +3.32\text{ bits}$ vs.\ the $C = 20{,}000\text{ Ir}$ pairing ruler shown uniformly here).}
+  \end{tabularx}
+\end{table}
 
 \begin{remark}[Confidence and fragility of this extrapolation]\label{rem:fragility}
 The figures above are a single-model extrapolation, not a sharp bound, and they inherit every hypothesis of Botrel's Appendix~A~\cite{Bot26} plus a longer extrapolation of our own. Three caveats temper the precise $2^{127.0}$. (i) \textit{Twisted Towers} is a recent, non-peer-reviewed preprint already revised once to correct two errors (a filtering simulation that doubled small-prime orbit-column density, and a Block Wiedemann argument replaced by explicit finite-length hypotheses); the STNFS-estimate literature has historically shifted downward by several bits as polynomial selection and sieving improve, as BN254's own $128 \to 100$ history attests. (ii) Botrel explicitly flags a $\approx 4\%$ scalar-$\alpha$ smoothness-\emph{yield} overestimate on BN254 (actual/model $= 0.9605$, leaving an unresolved $\approx 2.6\%$ residual against a deterministic small-prime PMF)~\cite[\S 9.2]{Bot26}; on BN254, correcting this yield shortfall \emph{raises} attacker cost by $+0.084$--$+0.130\text{ bit}$ (cutting in favor of the defender), though its exact sign and magnitude on an unaudited Pluto polynomial pair remain unmeasured. (iii) Botrel validates filtering only across $29$--$40$ smoothness-bound doublings with no full-size run, whereas Pluto's $B \approx 2^{79}$ demands more than $50$, while leaving aggregate RAM unpriced (which under realistic area--time models strongly favors the defender~\cite[\S 9.3]{Bot26}). Because the combined uncertainty is genuinely two-sided, a conservative defender should anchor on the attacker-optimistic lower bound $2^{124.7}$ rather than the central $2^{127.0}$. What is \emph{robust} across all of these is the comparative conclusion: Pluto's $5342$-bit target field keeps it $\ge 29\text{ bits}$ above BN254 ($+29.3$ to $+31.7\text{ bits}$) and $+4.4$ to $+6.7\text{ bits}$ above BLS12-381 on the matched \texttt{FEAT\_LS64} scale, consistent with the independent $\sim 132$-bit estimate of~\cite{HopwoodPlutoEris}.
@@ -347,7 +374,7 @@ Factoring all small prime divisors ($< 10^5$) of $q_{\mathrm{Pluto}} \pm 1$ yiel
   q_{\mathrm{Pluto}} - 1 &= 2^{32} \cdot 3 \cdot 29 \cdot 67 \cdot 293 \cdot 349 \cdot 1997 \cdot 4481 \cdot C_{361} \quad (\text{small factors: } 84.24\text{ bits}),\\
   q_{\mathrm{Pluto}} + 1 &= 2 \cdot 5 \cdot 7 \cdot C_{440} \quad (\text{small factors: } 6.13\text{ bits}),
 \end{align*}
-where $C_{361}$ and $C_{440}$ are 361-bit and 440-bit cofactors. Whereas a large $d = 2^{28}$--$2^{32}$ KZG ceremony pulls BLS12-381 down to $(254.9 - 32)/2 = \mathbf{111.4\text{ bits}}$ of group operations, Pluto retains $(445.17 - 32)/2 = \mathbf{206.6\text{ bits}}$ at $d = 2^{32}$---and even an utterly impractical SRS spanning all $84.24\text{ bits}$ of small factors still leaves $\mathbf{180.5\text{ bits}}$ (with $q+1$ completely immune). Note the unit conversion when comparing against the scalar-instruction STNFS row of Table~\ref{tab:multi-axis}: at CurveSmash's $\GG_1$ reference price of $C_{\GG_1} = 2{,}000\text{ Ir} \approx 2^{10.97}$, Cheon's attack is clearly non-binding on BN254 ($\approx 123\text{ Ir}$ vs.\ $95.4\text{ Ir}$) and Pluto ($\approx 219\text{ Ir}$ vs.\ $127\text{ Ir}$), and remains above STNFS on BLS12-381 at $d = 2^{20}$ ($\approx 128.4\text{ Ir}$ vs.\ $120.4\text{ Ir}$); however, for a full 2-adic $d = 2^{32}$ ceremony on BLS12-381 it falls to $\approx 122.4\text{ Ir}$---within $2\text{ bits}$ of aggressive \texttt{FEAT\_LS64} STNFS, slightly below pure ARMv8.1-A STNFS ($123.1\text{ Ir}$), and virtually memoryless compared to STNFS's $< 2^{120}$-byte storage wall~\cite[\S 9.3]{Bot26}. Thus on Pluto, auxiliary-power resistance is pure defense in depth well above STNFS, whereas on BLS12-381 it becomes competitive with STNFS at very large SRS degrees or under memory-costed models.
+where $C_{361}$ and $C_{440}$ are 361-bit and 440-bit cofactors. Whereas a large $d = 2^{28}$--$2^{32}$ KZG ceremony pulls BLS12-381 down to $(254.9 - 32)/2 = \mathbf{111.4\text{ bits}}$ of group operations, Pluto retains $(445.17 - 32)/2 = \mathbf{206.6\text{ bits}}$ at $d = 2^{32}$---and even an utterly impractical SRS spanning all $84.24\text{ bits}$ of small factors still leaves $\mathbf{180.5\text{ bits}}$ (with $q+1$ completely immune). Pricing curve steps on CurveSmash's unified scalar-instruction ruler (\texttt{COST\_MODEL.md}'s 6M batched affine convention: $\approx 1{,}021\text{ Ir}$ for 4-limb BN254, $C_{\GG_1} = 2{,}000\text{ Ir}$ for 6-limb BLS12-381, and $\approx 3{,}128\text{ Ir}$ for 7-limb Pluto), Cheon's attack is clearly non-binding on BN254 ($\approx 122.8\text{ Ir}$ vs.\ $95.4\text{ Ir}$) and Pluto ($\approx 218.2\text{ Ir}$ vs.\ $127\text{ Ir}$), and remains above STNFS on BLS12-381 at $d = 2^{20}$ ($\approx 128.4\text{ Ir}$ vs.\ $120.4\text{ Ir}$); however, for a full 2-adic $d = 2^{32}$ ceremony on BLS12-381 it falls to $\approx 122.4\text{ Ir}$---within $2\text{ bits}$ of aggressive \texttt{FEAT\_LS64} STNFS, slightly below pure ARMv8.1-A STNFS ($123.1\text{ Ir}$), and virtually memoryless compared to STNFS's $< 2^{120}$-byte storage wall~\cite[\S 9.3]{Bot26}. Thus on Pluto, auxiliary-power resistance is pure defense in depth well above STNFS, whereas on BLS12-381 it becomes competitive with STNFS at very large SRS degrees or under memory-costed models.
 
 \subsection{Stress Test: Simultaneous Cube-Root \texorpdfstring{$O(q^{1/3})$}{O(q\^{}(1/3))} ECDLP and STNFS}
 
@@ -360,23 +387,23 @@ Table~\ref{tab:multi-axis} places all five classical attack surfaces side by sid
 
 \begin{table}[htbp]
   \centering
-  \caption{Multi-axis classical security overview for BN254, BLS12-381, and Pluto (BN446) ($\log_2$ scale).}
+  \caption{Multi-axis classical security overview for BN254, BLS12-381, and Pluto (BN446) on a unified CurveSmash complete-run scalar AArch64 instruction basis $\log_2(\text{Ir})$ (with abstract group-operation exponents in parentheses for curve-side rows).}
   \label{tab:multi-axis}
   \footnotesize
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
     \toprule
-    Attack surface & BN254 & BLS12-381 & \textbf{Pluto (BN446)} \\
+    Attack surface (complete-run $\log_2\text{Ir}$) & BN254 & BLS12-381 & \textbf{Pluto (BN446)} \\
     \midrule
-    STNFS ($\FF_{p^{12}}$, \textit{Twisted Towers} scalar Ir) & $95.4$ (\texttt{v112} $\approx 92.4$) & $120.4$ & $\mathbf{127.0\text{--}132}$ \\
-    Generic Pollard's $\rho$ (GLV + negation, group ops) & $125.5$ & $126.1$ & $\mathbf{221.3}$ \\
-    Cheon auxiliary powers ($d = 2^{20}$, KZG SRS) & $116.8$ & $117.4$ & $\mathbf{212.6}$ \\
-    Cheon auxiliary powers ($d = 2^{32}$, full 2-adic SRS) & $112.8^\ddagger$ & $111.4$ & $\mathbf{206.6}$ \\
-    Hypothetical cube-root ECDLP ($O(q^{1/3})$, group ops) & $84.5$ & $85.0$ & $\mathbf{148.4}$ \\
+    STNFS ($\FF_{p^{12}}$, \texttt{FEAT\_LS64} / conserv.) & $95.4$ (\texttt{v112} $\approx 92.4$) & $120.4$ (v8.1 $123.1$) & $\mathbf{127.0\text{--}132}$ (LB $124.7$) \\
+    Pollard's $\rho$ (6M Ir / group ops)$^\S$ & $134.4$ ($125.5$ ops) & $137.2$ ($126.1$ ops) & $\mathbf{233.2}$ ($221.6$ ops) \\
+    Cheon aux.\ powers ($d = 2^{20}$, Ir / ops) & $126.8$ ($116.8$ ops) & $128.4$ ($117.4$ ops) & $\mathbf{224.2}$ ($212.6$ ops) \\
+    Cheon aux.\ powers ($d = 2^{32}$, Ir / ops) & $122.8^\ddagger$ ($112.8$ ops) & $122.4$ ($111.4$ ops) & $\mathbf{218.2}$ ($206.6$ ops) \\
+    Hypothetical $O(q^{1/3})$ ECDLP (6M Ir / ops) & $94.5$ ($84.5$ ops) & $96.0$ ($85.0$ ops) & $\mathbf{160.0}$ ($148.4$ ops) \\
     \midrule
-    \textbf{Weakest link (incl.\ hypothetical $O(q^{1/3})$)} & $84.5$ (unacceptable) & $85.0$ (no margin) & $\mathbf{\approx 127\text{--}132}$ (STNFS-bound) \\
+    \textbf{Weakest link (unified Ir, incl.\ $O(q^{1/3})$)} & $92.4$--$94.5$ Ir ($84.5$ ops) & $96.0$ Ir ($85.0$ ops) & $\mathbf{\ge 124.7}$ Ir (STNFS-bound) \\
     \bottomrule
-    \multicolumn{4}{@{}p{\textwidth}@{}}{\scriptsize $^\ddagger$BN254 satisfies $v_2(q-1) = 28$; evaluated at its maximum 2-adic divisor $d = 2^{28}$.}
+    \multicolumn{4}{@{}p{\textwidth}@{}}{\scriptsize $^\ddagger$BN254 has $v_2(q-1) = 28$; evaluated at $d = 2^{28}$. $^\S$Curve-side scalar Ir uses CurveSmash's 6M affine step convention: $\approx 1{,}021\text{ Ir}$ (4-limb BN254), $C_{\GG_1} = 2{,}000\text{ Ir}$ (6-limb BLS12-381), and $\approx 3{,}128\text{ Ir}$ (7-limb Pluto); BN254 Pollard's $\rho$ reports Botrel's $\GG_T$ Ir count ($134.4$) alongside $\GG_1$ GLV group ops ($125.5$). Subtract $15.65\text{ bits}$ to convert any complete-run Ir entry to CurveSmash's $C=20{,}000\text{ Ir}$, $0.39$-gated pairing score.}
   \end{tabularx}
 \end{table}
 
